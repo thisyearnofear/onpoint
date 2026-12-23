@@ -10,7 +10,7 @@
 #
 # Stage it before deploying:
 #   rm -rf build/prebuilt/pkg && mkdir -p build/prebuilt/pkg/apps/web/.next
-#   cp -R apps/web/.next/standalone/ build/prebuilt/pkg/
+#   cp -R apps/web/.next/standalone/. build/prebuilt/pkg/
 #   cp -R apps/web/.next/static      build/prebuilt/pkg/apps/web/.next/
 #   cp -R apps/web/public            build/prebuilt/pkg/apps/web/
 #   tar czf build/prebuilt/web-dist.tar.gz -C build/prebuilt/pkg .
