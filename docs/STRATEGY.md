@@ -1,10 +1,12 @@
 # OnPoint Strategic Direction
 
-**Last updated:** 2026-11-03
+**Last updated:** 2026-12-23
 **Status:** Canonical product strategy. Other docs defer here for positioning, phases, metrics, and expansion decisions.
 **Current evidence note:** No current user, merchant, demand, fulfillment, or revenue figures are asserted here.
 
 > **Current focus (2026-11-03, [ADR 0023](./adr/0023-consumer-engine-first-curators-deferred.md)):** build the consumer web engine first — a place that produces great, repeatable experiences with high retention among social-native users. Curators are **deferred, not removed**: the supply, agent-commerce and payment rails below stay implemented, but no curator onboarding or supply targets apply until the [activation gate](#phase-0--consumer-engine-and-retention-current) is met. Sections 1–6 describe the long-term thesis; §7 Phase 0 is what we are doing now.
+>
+> **Scoped exception (2026-12-23, [ADR 0031](./adr/0031-moove-settlement-lane-rails-reactivated.md)):** payment-rail work on existing inventory is reactivated as a bounded lane for the Moove Developer Program. Curator onboarding, merchant tooling and supply targets remain deferred, and the Phase 0 gate is unchanged.
 
 > **Build as if fashion is the company; architect as if fashion is the first vertical.**
 
@@ -239,7 +241,7 @@ Workstreams:
 
 **Curator activation gate (proposed, to be confirmed by the product lead):** start selective curator onboarding only when, for 4 consecutive weeks, D7 return is ≥ 15% and weekly active players are ≥ 500. Until then, supply metrics are not reported as progress.
 
-**Not in Phase 0:** curator onboarding, merchant tooling, new payment rails, agent-commerce features, and supply targets.
+**Not in Phase 0:** curator onboarding, merchant tooling, new payment rails, agent-commerce features, and supply targets — with one scoped exception: the bounded Moove settlement lane ([ADR 0031](./adr/0031-moove-settlement-lane-rails-reactivated.md)), which adds rails on existing implemented surfaces using existing inventory only.
 
 > Implementation context: the homepage is the wardrobe stage described in [FEATURES.md § Consumer loop](./FEATURES.md#consumer-loop). Provenance: [ADR 0024](./adr/0024-consumer-wardrobe-studio-and-interaction-reuse.md). Runway remains the retention engine the stage feeds.
 
