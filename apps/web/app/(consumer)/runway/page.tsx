@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getApiBase } from "@/lib/utils/api-base";
 import { ScorePaddles } from "@/components/runway/ScorePaddles";
 import { RunwayCtas } from "@/components/runway/RunwayCtas";
+import { RunwayAcquisitionCapture } from "@/components/runway/RunwayAcquisitionCapture";
 import { RunwayWinners } from "@/components/social/RunwayWinners";
 import { FirstBadge } from "@/components/social/FirstBadge";
 import { JudgePick } from "@/components/runway/JudgePick";
@@ -61,6 +63,9 @@ export default async function RunwayPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-14 md:pt-20">
+        <Suspense fallback={null}>
+          <RunwayAcquisitionCapture />
+        </Suspense>
         <div className="grid items-start gap-10 lg:grid-cols-[3fr_2fr]">
           <div>
             <p className={EYEBROW}>A closet challenge · new theme daily</p>

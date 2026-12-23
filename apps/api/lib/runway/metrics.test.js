@@ -122,6 +122,51 @@ describe('computeRunwayMetrics', () => {
     expect(m.submissionRateExcludingSamples).toBe(1); // r2 submitted, r1 excluded
   });
 
+  it('groups starts, verdicts and shares by acquisition source, campaign and creative', () => {
+    const events = [
+      ev('runway_start', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed', acquisitionCreative: 'pilot-a' }),
+      ev('runway_verdict', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1' }),
+      ev('runway_share', day('2026-11-09'), { roundId: 'r1', channel: 'copy', playerHash: 'p1' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'r2', playerHash: 'p2', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed', acquisitionCreative: 'pilot-b' }),
+      ev('runway_verdict', day('2026-11-09'), { roundId: 'r2', playerHash: 'p2' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'r3', playerHash: 'p3' }),
+      ev('runway_verdict', day('2026-11-09'), { roundId: 'r3', playerHash: 'p3' }),
+    ];
+    const m = computeRunwayMetrics(events, { now: NOW, days: 14 });
+    expect(m.acquisition.attributedStarts).toBe(2);
+    expect(m.acquisition.unattributedStarts).toBe(1);
+    expect(m.acquisition.sources.tiktok).toMatchObject({ starts: 2, verdicts: 2, shares: 1, players: 2, repeatPlayers: 0, repeatRate: 0 });
+    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed).toMatchObject({ starts: 2, verdicts: 2, shares: 1 });
+    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed.creatives['pilot-a']).toEqual({ starts: 1, verdicts: 1, shares: 1, players: 1, repeatPlayers: 0, repeatRate: 0 });
+    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed.creatives['pilot-b']).toEqual({ starts: 1, verdicts: 1, shares: 0, players: 1, repeatPlayers: 0, repeatRate: 0 });
+  });
+
+  it('counts repeat players within an acquisition campaign by distinct rounds', () => {
+    const events = [
+      ev('runway_start', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'r2', playerHash: 'p1', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'r3', playerHash: 'p2', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed' }),
+    ];
+    const m = computeRunwayMetrics(events, { now: NOW, days: 14 });
+    expect(m.acquisition.sources.tiktok).toMatchObject({ starts: 3, players: 2, repeatPlayers: 1, repeatRate: 0.5 });
+    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed).toMatchObject({ starts: 3, players: 2, repeatPlayers: 1, repeatRate: 0.5 });
+  });
+
+  it('counts duplicate starts once and does not attribute downstream events without a start in the window', () => {
+    const events = [
+      ev('runway_start', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1', acquisitionSource: 'tiktok' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1', acquisitionSource: 'tiktok' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'organic', playerHash: 'p3' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'organic', playerHash: 'p3' }),
+      ev('runway_verdict', day('2026-11-09'), { roundId: 'outside-window', playerHash: 'p2' }),
+    ];
+    const m = computeRunwayMetrics(events, { now: NOW, days: 14 });
+    expect(m.acquisition.attributedStarts).toBe(1);
+    expect(m.acquisition.unattributedStarts).toBe(1);
+    expect(m.acquisition.sources.tiktok.starts).toBe(1);
+    expect(m.acquisition.sources.tiktok.verdicts).toBe(0);
+  });
+
   it('accepts ISO strings and ms timestamps interchangeably', () => {
     const events = [
       ev('runway_start', '2026-11-09T09:00:00Z', { roundId: 'a', playerHash: 'p1' }),
