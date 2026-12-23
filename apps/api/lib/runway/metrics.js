@@ -23,15 +23,15 @@ function acquisitionFromMetadata(metadata) {
 }
 
 function sourceNode() {
-  return { starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null, campaigns: {} };
+  return { landingViews: 0, landingPlayers: 0, landingToStartRate: null, starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null, campaigns: {} };
 }
 
 function campaignNode() {
-  return { starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null, creatives: {} };
+  return { landingViews: 0, landingPlayers: 0, landingToStartRate: null, starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null, creatives: {} };
 }
 
 function creativeNode() {
-  return { starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null };
+  return { landingViews: 0, landingPlayers: 0, landingToStartRate: null, starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null };
 }
 
 function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
@@ -42,6 +42,7 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
     .filter((e) => Number.isFinite(e.at))
     .sort((a, b) => a.at - b.at);
 
+  const landings = evs.filter((e) => e.type === 'runway_landing');
   const starts = evs.filter((e) => e.type === 'runway_start');
   const submits = evs.filter((e) => e.type === 'runway_submit');
   const verdicts = evs.filter((e) => e.type === 'runway_verdict');
@@ -66,10 +67,12 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
   // Acquisition funnel. Starts carry the attribution; verdicts and shares are
   // joined back through their round id so downstream events do not need to
   // trust or repeat client-supplied campaign fields.
-  const acquisition = { attributedStarts: 0, unattributedStarts: 0, sources: {} };
+  const acquisition = { attributedLandings: 0, unattributedLandings: 0, attributedStarts: 0, unattributedStarts: 0, sources: {} };
   const acquisitionNodesByRound = new Map();
   const acquisitionSeenRounds = new Set();
   const playerRoundsByNode = new Map();
+  const firstStartAtByNode = new Map();
+  const firstLandingAtByNode = new Map();
   const nodePlayerRounds = (node) => {
     if (!playerRoundsByNode.has(node)) playerRoundsByNode.set(node, new Map());
     return playerRoundsByNode.get(node);
@@ -92,6 +95,23 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
     if (!nodes) return;
     for (const node of nodes) node[field]++;
   };
+  for (const e of landings) {
+    const acq = acquisitionFromMetadata(e.md);
+    if (!acq) {
+      acquisition.unattributedLandings++;
+      continue;
+    }
+    const nodes = nodesFor(acq);
+    acquisition.attributedLandings++;
+    for (const node of nodes) {
+      node.landingViews++;
+      nodePlayerRounds(node);
+      if (!e.md.playerHash) continue;
+      if (!firstLandingAtByNode.has(node)) firstLandingAtByNode.set(node, new Map());
+      const firstLandings = firstLandingAtByNode.get(node);
+      if (!firstLandings.has(e.md.playerHash) || e.at < firstLandings.get(e.md.playerHash)) firstLandings.set(e.md.playerHash, e.at);
+    }
+  }
   for (const e of starts) {
     if (!e.md.roundId || acquisitionSeenRounds.has(e.md.roundId)) continue;
     acquisitionSeenRounds.add(e.md.roundId);
@@ -109,6 +129,9 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
         const playerRounds = nodePlayerRounds(node);
         if (!playerRounds.has(e.md.playerHash)) playerRounds.set(e.md.playerHash, new Set());
         playerRounds.get(e.md.playerHash).add(e.md.roundId);
+        if (!firstStartAtByNode.has(node)) firstStartAtByNode.set(node, new Map());
+        const firstStarts = firstStartAtByNode.get(node);
+        if (!firstStarts.has(e.md.playerHash) || e.at < firstStarts.get(e.md.playerHash)) firstStarts.set(e.md.playerHash, e.at);
       }
     }
   }
@@ -116,6 +139,11 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
     node.players = playerRounds.size;
     node.repeatPlayers = [...playerRounds.values()].filter((roundIds) => roundIds.size >= 2).length;
     node.repeatRate = node.players ? node.repeatPlayers / node.players : null;
+    const firstLandings = firstLandingAtByNode.get(node) || new Map();
+    const firstStarts = firstStartAtByNode.get(node) || new Map();
+    const startedAfterLanding = [...firstLandings].filter(([player, landingAt]) => (firstStarts.get(player) || 0) >= landingAt).length;
+    node.landingPlayers = firstLandings.size;
+    node.landingToStartRate = firstLandings.size ? startedAfterLanding / firstLandings.size : null;
   }
   for (const e of verdicts) bumpAcquisition(e.md.roundId, 'verdicts');
   for (const e of shares) bumpAcquisition(e.md.roundId, 'shares');
@@ -128,6 +156,19 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
   }
   const trendModeRoundIds = { live: new Set(), fixture: new Set(), unknown: new Set() };
   for (const [roundId, mode] of trendModeByRound) trendModeRoundIds[mode].add(roundId);
+
+  const firstLandingAtByPlayer = new Map();
+  for (const e of landings) {
+    if (!e.md.playerHash) continue;
+    if (!firstLandingAtByPlayer.has(e.md.playerHash) || e.at < firstLandingAtByPlayer.get(e.md.playerHash)) firstLandingAtByPlayer.set(e.md.playerHash, e.at);
+  }
+  const firstStartAtByPlayer = new Map();
+  for (const e of starts) {
+    if (!e.md.playerHash) continue;
+    if (!firstStartAtByPlayer.has(e.md.playerHash) || e.at < firstStartAtByPlayer.get(e.md.playerHash)) firstStartAtByPlayer.set(e.md.playerHash, e.at);
+  }
+  const landingPlayerHashes = new Set(firstLandingAtByPlayer.keys());
+  const startedAfterLandingPlayers = [...firstLandingAtByPlayer].filter(([player, landingAt]) => (firstStartAtByPlayer.get(player) || 0) >= landingAt).length;
 
   // Player-based metrics — only events carrying playerHash.
   const pStarts = starts.filter((e) => e.md.playerHash);
@@ -197,6 +238,12 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
 
   return {
     window: { from: new Date(from).toISOString(), to: new Date(to).toISOString(), days },
+    landing: {
+      views: landings.length,
+      players: landingPlayerHashes.size,
+      startedPlayers: startedAfterLandingPlayers,
+      startRate: landingPlayerHashes.size ? startedAfterLandingPlayers / landingPlayerHashes.size : null,
+    },
     startedRounds: startRoundIds.size,
     submittedRounds: submitRoundIds.size,
     submissionRate,

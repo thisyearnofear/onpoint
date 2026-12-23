@@ -92,12 +92,28 @@ export function duelOutcome(yours: number, theirs: number): "win" | "lose" | "ti
   return "tie";
 }
 
+export function runwaySessionPlayerId(): string {
+  const PERSISTENT_KEY = "runway:playerId";
+  const SESSION_KEY = "runway:sessionPlayerId";
+  try {
+    const persisted = localStorage.getItem(PERSISTENT_KEY);
+    if (persisted && /^[0-9a-f-]{36}$/i.test(persisted)) return persisted;
+    const existing = sessionStorage.getItem(SESSION_KEY);
+    if (existing && /^[0-9a-f-]{36}$/i.test(existing)) return existing;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(SESSION_KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
 export function runwayPlayerId(): string {
   const KEY = "runway:playerId";
   try {
     const existing = localStorage.getItem(KEY);
     if (existing && /^[0-9a-f-]{36}$/i.test(existing)) return existing;
-    const id = crypto.randomUUID();
+    const id = runwaySessionPlayerId();
     localStorage.setItem(KEY, id);
     return id;
   } catch {

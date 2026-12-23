@@ -16,6 +16,7 @@ vi.mock("framer-motion", () => ({
 }));
 
 import { RunwayPlay } from "../runway/RunwayPlay";
+import { RunwayAcquisitionCapture } from "../runway/RunwayAcquisitionCapture";
 import { captureRunwayAcquisition } from "../../lib/utils/runway-acquisition";
 
 const ROUND_BODY = {
@@ -50,6 +51,19 @@ describe("Runway acquisition attribution", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+
+  it("records an attributed landing view from the landing capture", async () => {
+    nav.params = new URLSearchParams("src=tiktok&camp=breakthefeed&creative=pilot-a");
+    const fetchMock = mockRoundStart();
+    render(<RunwayAcquisitionCapture />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/runway/landing");
+    const body = JSON.parse(String(init.body));
+    expect(body.playerId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(body.acquisition).toEqual({ source: "tiktok", campaign: "breakthefeed", creative: "pilot-a" });
   });
 
   it("sends direct campaign params with the round-start request", async () => {
