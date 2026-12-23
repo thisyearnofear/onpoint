@@ -137,8 +137,8 @@ describe('computeRunwayMetrics', () => {
     expect(m.acquisition.unattributedStarts).toBe(1);
     expect(m.acquisition.sources.tiktok).toMatchObject({ starts: 2, verdicts: 2, shares: 1, players: 2, repeatPlayers: 0, repeatRate: 0 });
     expect(m.acquisition.sources.tiktok.campaigns.breakthefeed).toMatchObject({ starts: 2, verdicts: 2, shares: 1 });
-    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed.creatives['pilot-a']).toEqual({ starts: 1, verdicts: 1, shares: 1, players: 1, repeatPlayers: 0, repeatRate: 0 });
-    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed.creatives['pilot-b']).toEqual({ starts: 1, verdicts: 1, shares: 0, players: 1, repeatPlayers: 0, repeatRate: 0 });
+    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed.creatives['pilot-a']).toEqual({ landingViews: 0, landingPlayers: 0, landingToStartRate: null, starts: 1, verdicts: 1, shares: 1, players: 1, repeatPlayers: 0, repeatRate: 0 });
+    expect(m.acquisition.sources.tiktok.campaigns.breakthefeed.creatives['pilot-b']).toEqual({ landingViews: 0, landingPlayers: 0, landingToStartRate: null, starts: 1, verdicts: 1, shares: 0, players: 1, repeatPlayers: 0, repeatRate: 0 });
   });
 
   it('counts repeat players within an acquisition campaign by distinct rounds', () => {
@@ -165,6 +165,23 @@ describe('computeRunwayMetrics', () => {
     expect(m.acquisition.unattributedStarts).toBe(1);
     expect(m.acquisition.sources.tiktok.starts).toBe(1);
     expect(m.acquisition.sources.tiktok.verdicts).toBe(0);
+  });
+
+
+  it('measures landing-to-start conversion in causal order and by acquisition node', () => {
+    const events = [
+      ev('runway_landing', day('2026-11-09'), { playerHash: 'p1', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed', acquisitionCreative: 'pilot-a' }),
+      ev('runway_start', day('2026-11-09') + 1000, { roundId: 'r1', playerHash: 'p1', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed', acquisitionCreative: 'pilot-a' }),
+      ev('runway_start', day('2026-11-09') + 2000, { roundId: 'r-before', playerHash: 'p2', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed', acquisitionCreative: 'pilot-a' }),
+      ev('runway_landing', day('2026-11-09') + 3000, { playerHash: 'p2', acquisitionSource: 'tiktok', acquisitionCampaign: 'breakthefeed', acquisitionCreative: 'pilot-a' }),
+      ev('runway_landing', day('2026-11-09') + 4000, { playerHash: 'p3' }),
+    ];
+    const m = computeRunwayMetrics(events, { now: NOW, days: 14 });
+    expect(m.landing).toEqual({ views: 3, players: 3, startedPlayers: 1, startRate: 1 / 3 });
+    expect(m.acquisition.attributedLandings).toBe(2);
+    expect(m.acquisition.unattributedLandings).toBe(1);
+    const creative = m.acquisition.sources.tiktok.campaigns.breakthefeed.creatives['pilot-a'];
+    expect(creative).toMatchObject({ landingViews: 2, landingPlayers: 2, landingToStartRate: 0.5, starts: 2 });
   });
 
   it('accepts ISO strings and ms timestamps interchangeably', () => {

@@ -79,6 +79,16 @@ describe('runway web api', () => {
     expect((await request.post('/api/runway/rounds').send({})).status).toBe(400);
   });
 
+  it('POST /landing accepts a valid web player id and rejects malformed ids', async () => {
+    const ok = await request.post('/api/runway/landing').send({
+      playerId: crypto.randomUUID(),
+      acquisition: { source: 'tiktok', campaign: 'breakthefeed', creative: 'pilot-a' },
+    });
+    expect(ok.status).toBe(204);
+    expect((await request.post('/api/runway/landing').send({ playerId: 'nope' })).status).toBe(400);
+    expect((await request.post('/api/runway/landing').send({})).status).toBe(400);
+  });
+
   it('POST /rounds starts a round and POST photo judges it', async () => {
     judge.judgeOutfit = async () => ({ ...OK_VERDICT });
     photo.normaliseDataUrl = async (u) => u;

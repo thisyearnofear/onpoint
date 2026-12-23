@@ -17,6 +17,7 @@ const mindcaseDaily = require('../lib/runway/mindcase-daily');
 const engine = require('../lib/runway/engine');
 const runwayState = require('../lib/runway/state');
 const { playerHash } = require('../lib/runway/player-hash');
+const { acquisitionMetadata } = require('../lib/runway/acquisition');
 const { logFunnelEvent } = require('../lib/funnel');
 
 const router = express.Router();
@@ -56,6 +57,28 @@ router.get('/today', async (_req, res) => {
   } catch (err) {
     logger.warn('runway today trend load failed', { component: 'runway-api', error: err.message });
     res.json(todayPayload(mindcaseDaily.fixtureBundle({ reason: 'live_refresh_failed' })));
+  }
+});
+
+router.post('/landing', async (req, res) => {
+  try {
+    const { playerId, acquisition } = req.body || {};
+    if (typeof playerId !== 'string' || !UUID_RE.test(playerId)) {
+      return res.status(400).json({ error: 'playerId must be a UUID v4' });
+    }
+    logFunnelEvent(null, {
+      eventType: 'runway_landing',
+      source: 'runway',
+      metadata: {
+        surface: 'web',
+        playerHash: playerHash(webChatId(playerId)),
+        ...acquisitionMetadata(acquisition),
+      },
+    });
+    return res.status(204).end();
+  } catch (err) {
+    logger.error('runway landing record failed', { component: 'runway-api', error: err.message });
+    return res.status(204).end();
   }
 });
 
