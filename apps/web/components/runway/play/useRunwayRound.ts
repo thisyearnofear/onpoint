@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { StylistPersona } from "@repo/ai-client";
 import { imageFileToJpegDataUrl, runwayPlayerId } from "../../../lib/utils/runway";
+import { acquisitionFromSearchParams, captureRunwayAcquisition, readStoredRunwayAcquisition } from "../../../lib/utils/runway-acquisition";
 import { sampleById } from "../../../lib/runway-samples";
 import { useRunwayHistory } from "../../../lib/stores/runway-history-store";
 import { JUDGES, MIN_JUDGE_MS, REF_RE } from "./types";
@@ -32,6 +33,7 @@ export function useRunwayRound() {
   const [isSample, setIsSample] = useState(false);
   const [opponent, setOpponent] = useState<OpponentState | null>(null);
   const [opponentLoaded, setOpponentLoaded] = useState(false);
+  const [acquisition] = useState(() => acquisitionFromSearchParams(params) || readStoredRunwayAcquisition());
 
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
@@ -41,6 +43,12 @@ export function useRunwayRound() {
 
   const entries = useRunwayHistory((st) => st.entries);
   const addEntry = useRunwayHistory((st) => st.addEntry);
+
+  // Direct campaign URLs are also captured here so a shared/deep-linked play
+  // URL does not depend on the visitor having seen the /runway landing page.
+  useEffect(() => {
+    captureRunwayAcquisition(params);
+  }, [params]);
 
   // Load the duel opponent from ?ref=.
   useEffect(() => {
@@ -73,7 +81,7 @@ export function useRunwayRound() {
       const res = await fetch("/api/runway/rounds", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playerId: runwayPlayerId(), judge: judgeKey, themeId: tid, ...(shareRef && !refSent.current ? { ref: shareRef } : {}) }),
+        body: JSON.stringify({ playerId: runwayPlayerId(), judge: judgeKey, themeId: tid, ...(shareRef && !refSent.current ? { ref: shareRef } : {}), ...(acquisition ? { acquisition } : {}) }),
       });
       const body = await res.json();
       if (res.status === 429 || body.status === "capped") {
@@ -91,7 +99,7 @@ export function useRunwayRound() {
     } finally {
       setBusy(false);
     }
-  }, [shareRef]);
+  }, [shareRef, acquisition]);
 
   // Auto-start when arriving with ?judge= (waits for the opponent's theme on duels)
   useEffect(() => {

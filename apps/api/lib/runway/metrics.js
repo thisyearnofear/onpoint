@@ -11,6 +11,29 @@ const DAY_MS = 86400000;
 const toMs = (v) => (v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(v));
 const utcDay = (ms) => Math.floor(ms / DAY_MS);
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const safeKey = (value) => (value && !UNSAFE_KEYS.has(value) ? value : 'unknown');
+const metadataKey = (value) => (typeof value === 'string' && value ? safeKey(value) : null);
+
+function acquisitionFromMetadata(metadata) {
+  const source = metadataKey(metadata.acquisitionSource);
+  const campaign = metadataKey(metadata.acquisitionCampaign);
+  const creative = metadataKey(metadata.acquisitionCreative);
+  return source || campaign || creative ? { source, campaign, creative } : null;
+}
+
+function sourceNode() {
+  return { starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null, campaigns: {} };
+}
+
+function campaignNode() {
+  return { starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null, creatives: {} };
+}
+
+function creativeNode() {
+  return { starts: 0, verdicts: 0, shares: 0, players: 0, repeatPlayers: 0, repeatRate: null };
+}
+
 function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
   const to = now;
   const from = to - days * DAY_MS;
@@ -39,6 +62,63 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
   const submissionRateExcludingSamples = nonSampleStarts.size
     ? nonSampleSubmits.size / nonSampleStarts.size : null;
   const submissionRate = startRoundIds.size ? submitRoundIds.size / startRoundIds.size : null;
+
+  // Acquisition funnel. Starts carry the attribution; verdicts and shares are
+  // joined back through their round id so downstream events do not need to
+  // trust or repeat client-supplied campaign fields.
+  const acquisition = { attributedStarts: 0, unattributedStarts: 0, sources: {} };
+  const acquisitionNodesByRound = new Map();
+  const acquisitionSeenRounds = new Set();
+  const playerRoundsByNode = new Map();
+  const nodePlayerRounds = (node) => {
+    if (!playerRoundsByNode.has(node)) playerRoundsByNode.set(node, new Map());
+    return playerRoundsByNode.get(node);
+  };
+  const nodesFor = (acq) => {
+    const sourceKey = safeKey(acq.source);
+    if (!acquisition.sources[sourceKey]) acquisition.sources[sourceKey] = sourceNode();
+    const source = acquisition.sources[sourceKey];
+    const campaignKey = safeKey(acq.campaign);
+    if (!source.campaigns[campaignKey]) source.campaigns[campaignKey] = campaignNode();
+    const campaign = source.campaigns[campaignKey];
+    const creativeKey = safeKey(acq.creative);
+    if (!campaign.creatives[creativeKey]) campaign.creatives[creativeKey] = creativeNode();
+    const nodes = [source, campaign, campaign.creatives[creativeKey]];
+    for (const node of nodes) nodePlayerRounds(node);
+    return nodes;
+  };
+  const bumpAcquisition = (roundId, field) => {
+    const nodes = acquisitionNodesByRound.get(roundId);
+    if (!nodes) return;
+    for (const node of nodes) node[field]++;
+  };
+  for (const e of starts) {
+    if (!e.md.roundId || acquisitionSeenRounds.has(e.md.roundId)) continue;
+    acquisitionSeenRounds.add(e.md.roundId);
+    const acq = acquisitionFromMetadata(e.md);
+    if (!acq) {
+      acquisition.unattributedStarts++;
+      continue;
+    }
+    const nodes = nodesFor(acq);
+    acquisitionNodesByRound.set(e.md.roundId, nodes);
+    acquisition.attributedStarts++;
+    for (const node of nodes) {
+      node.starts++;
+      if (e.md.playerHash) {
+        const playerRounds = nodePlayerRounds(node);
+        if (!playerRounds.has(e.md.playerHash)) playerRounds.set(e.md.playerHash, new Set());
+        playerRounds.get(e.md.playerHash).add(e.md.roundId);
+      }
+    }
+  }
+  for (const [node, playerRounds] of playerRoundsByNode) {
+    node.players = playerRounds.size;
+    node.repeatPlayers = [...playerRounds.values()].filter((roundIds) => roundIds.size >= 2).length;
+    node.repeatRate = node.players ? node.repeatPlayers / node.players : null;
+  }
+  for (const e of verdicts) bumpAcquisition(e.md.roundId, 'verdicts');
+  for (const e of shares) bumpAcquisition(e.md.roundId, 'shares');
 
   const trendModeByRound = new Map();
   for (const e of starts) {
@@ -132,6 +212,7 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
     shares: shares.length,
     shareRate: verdicts.length ? shares.length / verdicts.length : null,
     shareChannels,
+    acquisition,
     shareToPlayer: {
       referredStarts,
       referredActivations,

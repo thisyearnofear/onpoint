@@ -75,6 +75,62 @@ Before launch, write down the user definition and keep it stable:
 
 Use existing PostHog/funnel infrastructure where possible, but do not equate a device or pageview with a person. Mindcase verifies real users with the team before winners are announced; the operating dashboard should therefore expose conservative counts, not inflated reach.
 
+Campaign traffic uses short lowercase slugs, for example:
+
+```text
+/runway?src=tiktok&camp=breakthefeed&creative=pilot-a
+```
+
+`utm_source`, `utm_campaign` and `utm_content` are accepted aliases. The web client stores valid acquisition params for the browser tab and sends canonical `source`/`campaign`/`creative` fields with the round-start request; malformed or oversized user-controlled values are dropped. `runway_start` stores them as `acquisitionSource`, `acquisitionCampaign` and `acquisitionCreative`. The runway metrics report joins later verdicts and shares by `roundId` and returns an `acquisition` breakdown by source, campaign and creative, so downstream events do not need to trust repeated client-supplied fields.
+
+## TikTok-first distribution system
+
+TikTok is the primary acquisition surface. The first zero-cost research pass used Monid's free TikTok endpoints across `rate my outfit`, `outfit challenge`, `style challenge`, `y2k outfit`, `fashion roast`, `thrift flip`, `AI stylist`, `AI fashion` and `dress to impress`. It found:
+
+- winning outfit-challenge and Y2K posts are fast — commonly around **8–15 seconds**;
+- game/community framing produces stronger share and comment behavior than AI framing;
+- AI-fashion content carries visible "AI slop" backlash, so the real outfit, trend and verdict must lead while the AI judge is disclosed honestly;
+- comments around AI-stylist content show demand for less tedious wardrobe ingestion, Pinterest/style-goal understanding, deal watching, travel/calendar-aware outfits and gap-piece recommendations;
+- judging creates debate when it is concrete about fit, material, price or styling — not when it is generically mean;
+- the visual grammar is real bodies, real closets, full-body fits, large overlay text and quick reveals, not glossy AI-looking creative.
+
+### Creative territory
+
+Lead with **"today's trend vs your closet"**, not with the API or the AI. The viewer should understand the game before they understand the infrastructure.
+
+Pilot batch around the live daily theme:
+
+1. **Challenge demo, 10–12s.** Hook: "TikTok says Y2K is back. I had 3 minutes to prove my closet understood." Show the trend, quick closet cuts, submission, verdict, score and "Can you beat it?"
+2. **Verdict debate, 8–10s.** Hook: "AI judge Miranda said this wasn't Y2K enough. Was she wrong?" Put the verdict quote and score at the center; optimize for comments.
+3. **The fix, 12–15s.** Hook: "This is what my Y2K fit was missing." Show the missing styling element and the fix; optimize for saves/shares and product curiosity.
+4. **Builder proof, 30–45s.** "I connected live TikTok trends to a fashion game." Lower mass-market ceiling, useful for credibility and the Mindcase story.
+
+### Tool lanes
+
+| Tool | Role |
+|---|---|
+| Monid CLI | Free daily quantitative research: search results, video stats, creator posts, comments and own-account monitoring |
+| Oriane | Weekly qualitative/in-video research: hooks, visual patterns, spoken content and creator discovery |
+| HyperFrames / Editframe | Local vertical creative production and motion variants |
+| Manus | Divergent hooks, shotlists, remix angles and caption variants |
+| ego browser | Authenticated inspection and controlled drafting/uploading; no publishing, commenting or profile edits without explicit approval |
+| OnPoint | The content engine: daily trend, verdicts, score cards, product signals and challenge links |
+
+### Measurement requirement
+
+TikTok bio traffic must be attributable before meaningful posting starts. Campaign URLs use `src`/`camp` (with `utm_source`/`utm_campaign` as aliases), survive the `/runway` → `/runway/play` handoff, and are written into `runway_start` metadata. The contest report must distinguish at least:
+
+- TikTok bio visit → round start → verdict;
+- TikTok-driven shares and referred starts;
+- creative/campaign-level performance where practical;
+- organic shares inside the product separate from paid or seeded traffic.
+
+TikTok engagement metrics are not contest users. Only conservative completed-loop counts matter.
+
+### Operating cadence
+
+Before submission: produce and test the first three-video pilot batch. During launch week: one consumer challenge post and one experimental variation per day, then increase only when a hook produces measurable runway starts. Review comments daily for objections, confusion and feature requests; use the next day's creative to answer them. Never automate publishing or comment replies without explicit approval.
+
 ## Validation gates
 
 Do not commit the entry until these pass:

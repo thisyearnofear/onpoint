@@ -61,7 +61,7 @@ router.get('/today', async (_req, res) => {
 
 router.post('/rounds', async (req, res) => {
   try {
-    const { playerId, judge: judgeKey, themeId, ref } = req.body || {};
+    const { playerId, judge: judgeKey, themeId, ref, acquisition } = req.body || {};
     if (typeof playerId !== 'string' || !UUID_RE.test(playerId)) {
       return res.status(400).json({ error: 'playerId must be a UUID v4' });
     }
@@ -70,6 +70,7 @@ router.post('/rounds', async (req, res) => {
       themeId,
       surface: 'web',
       ref,
+      acquisition,
     });
     if (out.status === 'capped') {
       return res.status(429).json({ status: 'capped', persona: out.persona, messages: out.messages });

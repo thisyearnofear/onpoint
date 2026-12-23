@@ -18,6 +18,7 @@ const fix = require('./fix');
 const mindcaseDaily = require('./mindcase-daily');
 const { logFunnelEvent } = require('../funnel');
 const { playerHash } = require('./player-hash');
+const { acquisitionMetadata } = require('./acquisition');
 const { webBaseUrl } = require('../agent-commerce');
 const logger = require('../logger');
 
@@ -63,7 +64,7 @@ function trendForRound(trend, themeId) {
  * Deal a new round. Returns status 'started' or 'capped' (daily round cap —
  * round/theme/messages are null in that case except the persona cap line).
  */
-async function startRound(chatId, { personaKey, themeId, now = Date.now(), surface = 'imessage', ref } = {}) {
+async function startRound(chatId, { personaKey, themeId, now = Date.now(), surface = 'imessage', ref, acquisition } = {}) {
   const persona = getPersona(personaKey);
   if ((await state.incrChatRounds(chatId, now)) > state.ROUNDS_PER_CHAT_DAY) {
     return {
@@ -107,6 +108,7 @@ async function startRound(chatId, { personaKey, themeId, now = Date.now(), surfa
     persona: persona.key,
     roundId: round.roundId,
     ...(referredBy ? { ref: referredBy } : {}),
+    ...acquisitionMetadata(acquisition),
     ...(roundTrend ? {
       trendSource: roundTrend.source,
       trendDataMode: roundTrend.dataMode,

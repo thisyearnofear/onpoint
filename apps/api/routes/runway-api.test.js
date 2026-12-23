@@ -26,6 +26,7 @@ const photo = require('../lib/runway/photo');
 const fix = require('../lib/runway/fix');
 const mindcaseDaily = require('../lib/runway/mindcase-daily');
 const router = require('./runway-api');
+const engine = require('../lib/runway/engine');
 
 const origJudge = judge.judgeOutfit;
 const origNormalise = photo.normaliseDataUrl;
@@ -159,6 +160,31 @@ describe('runway web api', () => {
     mindcaseDaily.getProductById = async () => null;
     expect((await request.get('/api/runway/products/0123456789ab/click')).status).toBe(404);
     expect((await request.get('/api/runway/products/not-a-product/click')).status).toBe(404);
+  });
+
+  it('POST /rounds forwards acquisition attribution to the engine', async () => {
+    const origStart = engine.startRound;
+    let seen;
+    engine.startRound = async (_chatId, opts) => {
+      seen = opts;
+      return {
+        status: 'started',
+        round: { roundId: 'abc123abc123', deadline: Date.now() + 180000 },
+        theme: { id: 'y2k-revival', name: 'Y2K Revival', brief: 'Y2K, but make it yours.' },
+        persona: { key: 'miranda', name: 'Miranda' },
+        messages: [],
+        trend: null,
+      };
+    };
+    try {
+      const acquisition = { source: 'TikTok', campaign: 'BreakTheFeed', creative: 'Pilot-A' };
+      const res = await request.post('/api/runway/rounds').send({ playerId: crypto.randomUUID(), acquisition });
+      expect(res.status).toBe(201);
+      expect(seen.surface).toBe('web');
+      expect(seen.acquisition).toEqual(acquisition);
+    } finally {
+      engine.startRound = origStart;
+    }
   });
 
   it('POST /rounds accepts an optional ref and ignores bad refs', async () => {
