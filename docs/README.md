@@ -58,6 +58,7 @@ Not for external consumers.
 
 - [../HACKATHON.md](../HACKATHON.md) — NEAR HACKATHON submission details
 - [NEAR_HACKATHON.md](./NEAR_HACKATHON.md) — NEAR integration plan and demo steps
+- [BREAK-THE-FEED.md](./BREAK-THE-FEED.md) — Mindcase Break the Feed assessment, contest slice and validation gates
 
 ## adr/ — decision records
 

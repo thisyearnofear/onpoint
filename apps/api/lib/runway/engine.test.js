@@ -13,12 +13,15 @@ const judge = require('./judge');
 const photo = require('./photo');
 const fix = require('./fix');
 const engine = require('./engine');
+const mindcaseDaily = require('./mindcase-daily');
 
 const origJudge = judge.judgeOutfit;
 const origFetch = photo.fetchAsDataUrl;
 const origNormalise = photo.normaliseDataUrl;
 const origFix = fix.findFix;
 const origRounds = state.incrChatRounds;
+const origDaily = mindcaseDaily.getDailyTrendBundle;
+const origCachedDaily = mindcaseDaily.getCachedDailyTrendBundle;
 
 let seq = 0;
 const chatId = () => `chat_test_${++seq}`;
@@ -52,6 +55,8 @@ afterEach(() => {
   photo.normaliseDataUrl = origNormalise;
   fix.findFix = origFix;
   state.incrChatRounds = origRounds;
+  mindcaseDaily.getDailyTrendBundle = origDaily;
+  mindcaseDaily.getCachedDailyTrendBundle = origCachedDaily;
   if (savedRedisUrl === undefined) delete process.env.REDIS_URL;
   else process.env.REDIS_URL = savedRedisUrl;
   if (savedDbUrl === undefined) delete process.env.NEON_DATABASE_URL;
@@ -195,6 +200,63 @@ describe('runway engine', () => {
     const capped = await engine.startRound(id, { personaKey: 'shaft' });
     expect(capped.status).toBe('capped');
     expect(capped.messages[0]).toBeTruthy();
+  });
+
+  it('carries live trend context from round creation into judging and the stored result', async () => {
+    const id = chatId();
+    mindcaseDaily.getDailyTrendBundle = async () => ({
+      source: 'mindcase',
+      dataMode: 'live',
+      themeId: 'airport-fit',
+      headline: '“airport outfit” is moving on X today.',
+      matchedTerm: 'airport outfit',
+      generatedAt: 1234567890,
+      products: [],
+    });
+    const started = await engine.startRound(id, { personaKey: 'miranda', surface: 'web' });
+    expect(started.theme.id).toBe('airport-fit');
+    expect(started.trend).toMatchObject({ source: 'mindcase', dataMode: 'live', matchedTerm: 'airport outfit' });
+    let seenTrend;
+    judge.judgeOutfit = async (args) => { seenTrend = args.trend; return { ...OK_VERDICT }; };
+    const out = await engine.submitPhoto(id, { imageDataUrl: 'data:image/jpeg;base64,AAAA', surface: 'web' });
+    expect(out.status).toBe('ok');
+    expect(seenTrend).toMatchObject({ dataMode: 'live', matchedTerm: 'airport outfit' });
+    expect((await state.getResult(started.round.roundId)).trend).toMatchObject({ dataMode: 'live', matchedTerm: 'airport outfit' });
+  });
+
+  it('does not attach trend context when the daily theme is excluded by recent rounds', async () => {
+    const id = chatId();
+    mindcaseDaily.getDailyTrendBundle = async () => ({
+      source: 'mindcase',
+      dataMode: 'live',
+      themeId: 'airport-fit',
+      headline: '“airport outfit” is moving on X today.',
+      matchedTerm: 'airport outfit',
+      generatedAt: 1234567890,
+      products: [],
+    });
+    const first = await engine.startRound(id, { personaKey: 'miranda', themeId: 'airport-fit', surface: 'web' });
+    expect(first.theme.id).toBe('airport-fit');
+    const second = await engine.startRound(id, { personaKey: 'miranda', surface: 'web' });
+    expect(second.theme.id).not.toBe('airport-fit');
+    expect(second.trend).toBeNull();
+  });
+
+
+  it('annotates an explicit challenge round when it uses the cached live daily theme', async () => {
+    const id = chatId();
+    mindcaseDaily.getCachedDailyTrendBundle = async () => ({
+      source: 'mindcase',
+      dataMode: 'live',
+      themeId: 'airport-fit',
+      headline: '“airport outfit” is moving on X today.',
+      matchedTerm: 'airport outfit',
+      generatedAt: 1234567890,
+      products: [],
+    });
+    const started = await engine.startRound(id, { personaKey: 'miranda', themeId: 'airport-fit', surface: 'web' });
+    expect(started.trend).toMatchObject({ source: 'mindcase', dataMode: 'live', matchedTerm: 'airport outfit' });
+    expect((await state.getRound(id)).trend).toMatchObject({ dataMode: 'live', matchedTerm: 'airport outfit' });
   });
 
   it('submitPhoto on web surface returns structured result and direct-channel fix', async () => {

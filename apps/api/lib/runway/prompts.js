@@ -102,9 +102,13 @@ function judgeSystemPrompt(persona) {
   ].join('\n');
 }
 
-function judgeUserPrompt(theme, { late = false } = {}) {
+function judgeUserPrompt(theme, { late = false, trend = null } = {}) {
+  const liveTrendLine = trend?.dataMode === 'live' && trend?.matchedTerm
+    ? `Cultural context: this theme was selected from live X/TikTok signals, with “${trend.matchedTerm}” as the strongest matched term. Use that only as context for the theme; judge the outfit itself.`
+    : '';
   return [
     `Theme: ${theme.name} — ${theme.brief}.`,
+    liveTrendLine,
     late ? 'The player missed the 3-minute deadline; mention it briefly in the verdict, but do not change the scores for it.' : '',
     'Judge the outfit in the photo.',
   ].filter(Boolean).join('\n');

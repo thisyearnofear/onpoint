@@ -31,6 +31,7 @@ const nextConfig = {
     ],
   },
   experimental: {
+    agentUpgrade: 'security',
     prefetchInlining: true,
     appNewScrollHandler: true,
     // Cap static-generation workers: multiple workers each holding a 6GB heap

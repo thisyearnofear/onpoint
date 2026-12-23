@@ -32,6 +32,19 @@ export function RoundStage({
         <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-primary">The theme</p>
         <h1 className="mt-1 text-3xl font-black tracking-[-0.04em] sm:text-4xl">{round.theme.name}</h1>
         <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{round.theme.brief}</p>
+        {round.trend?.dataMode === "live" && round.trend.matchedTerm ? (
+          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
+            <span className="font-bold text-primary">Trend match</span> · {round.trend.headline} Signals via Mindcase.
+          </p>
+        ) : round.trend?.dataMode === "live" ? (
+          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
+            <span className="font-bold text-foreground/80">Live signals checked</span> · {round.trend.headline}
+          </p>
+        ) : round.trend ? (
+          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
+            <span className="font-bold text-foreground/80">Fixture mode</span> · live trend data is offline, so the editorial rotation dealt this theme.
+          </p>
+        ) : null}
         <p className="mt-1 text-sm font-bold text-foreground/80">Raid your closet. One full-length photo.</p>
       </div>
       {opponent && (

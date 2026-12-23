@@ -91,6 +91,9 @@ function FixCard({ result }: { result: ResultState }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">{result.fixHint}</p>
           <p className="truncate text-base font-bold text-foreground">{fix.title}</p>
+          {(fix.merchant || fix.price) && (
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">{[fix.merchant, fix.price].filter(Boolean).join(" · ")}</p>
+          )}
           <GetItButton fix={fix} />
         </div>
       </div>

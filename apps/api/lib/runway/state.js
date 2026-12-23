@@ -73,7 +73,7 @@ async function saveRound(chatId, round) {
   return round;
 }
 
-function newRound({ themeId, persona, now = Date.now(), recentThemes = [] }) {
+function newRound({ themeId, persona, now = Date.now(), recentThemes = [], trend = null }) {
   return {
     roundId: crypto.randomBytes(6).toString('hex'),
     themeId,
@@ -82,6 +82,7 @@ function newRound({ themeId, persona, now = Date.now(), recentThemes = [] }) {
     deadline: now + 180_000,
     status: 'awaiting_photo',
     recentThemes,
+    ...(trend ? { trend } : {}),
   };
 }
 

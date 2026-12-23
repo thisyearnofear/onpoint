@@ -43,6 +43,29 @@ describe('runway judgeOutfit', () => {
     expect(r.provider).toBe('venice');
   });
 
+  it('passes live trend context into the user prompt only as cultural context', async () => {
+    let seenPrompt;
+    vision.completeVision = async ({ prompt }) => {
+      seenPrompt = prompt;
+      return {
+        provider: 'venice', model: 'm', text: '',
+        json: {
+          refused: false,
+          scores: { theme: 7, cohesion: 7, styling: 7 },
+          verdict: 'Fine.', fixHint: 'a sharper coat', fixTags: ['formal'],
+        },
+      };
+    };
+    const r = await judge.judgeOutfit({
+      imageDataUrl: 'x', theme, persona, late: false,
+      trend: { dataMode: 'live', matchedTerm: 'brat summer', source: 'mindcase' },
+    });
+    expect(r.ok).toBe(true);
+    expect(seenPrompt).toContain('live X/TikTok signals');
+    expect(seenPrompt).toContain('brat summer');
+    expect(seenPrompt).toContain('judge the outfit itself');
+  });
+
   it('maps refused=true to reason refused', async () => {
     vision.completeVision = async () => ({
       provider: 'venice', model: 'm', text: '',

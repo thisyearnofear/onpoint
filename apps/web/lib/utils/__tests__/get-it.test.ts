@@ -23,6 +23,17 @@ describe("getItTarget — the Runway fix table", () => {
     });
   });
 
+  it("labels a Mindcase product as a product listing, not direct merchant stock", () => {
+    expect(getItTarget({ kind: "product", url: "/api/runway/products/0123456789ab/click", merchant: "Example Shop" })).toEqual({
+      label: "See the product",
+      href: "/api/runway/products/0123456789ab/click",
+    });
+    expect(getItTarget({ kind: "product", url: "/api/runway/products/0123456789ab/click" })).toEqual({
+      label: "See the product",
+      href: "/api/runway/products/0123456789ab/click",
+    });
+  });
+
   it("never offers a dead CTA — unknown kind, missing url, or no fix at all", () => {
     expect(getItTarget({ kind: "mystery", url: "/somewhere" })).toEqual(CURATORS_FALLBACK);
     expect(getItTarget({ kind: "listing" })).toEqual(CURATORS_FALLBACK);

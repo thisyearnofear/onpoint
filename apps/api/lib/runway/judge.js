@@ -41,7 +41,7 @@ function validate(json) {
  * @returns {Promise<{ok:true, scores, total, verdict, fixHint, fixTags, provider, model}
  *                  | {ok:false, reason:'refused'|'unavailable'}>}
  */
-async function judgeOutfit({ imageDataUrl, theme, persona, late }) {
+async function judgeOutfit({ imageDataUrl, theme, persona, late, trend = null }) {
   if ((await state.incrVisionCalls()) > state.DAILY_VISION_CAP) {
     return { ok: false, reason: 'unavailable' };
   }
@@ -50,7 +50,7 @@ async function judgeOutfit({ imageDataUrl, theme, persona, late }) {
   try {
     result = await vision.completeVision({
       system: prompts.judgeSystemPrompt(persona),
-      prompt: prompts.judgeUserPrompt(theme, { late }),
+      prompt: prompts.judgeUserPrompt(theme, { late, trend }),
       imageDataUrl,
       validate,
     });
