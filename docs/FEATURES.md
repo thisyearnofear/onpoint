@@ -5,7 +5,7 @@
 > **Status boundary:** “Complete” below means implemented in the product/codebase; it does not necessarily mean currently deployed, externally live-validated, or repeatedly proven at scale.
 > **Organizing primitive:** every supply voice — human merchant, AI persona, or digital curator — is a `Curator` ([ADR 0002](./adr/0002-curator-primitive.md)). Features compose against one Curator on `/s/[slug]` (and its machine-readable twin), or across the Curator set for discovery.
 
-> **Current focus:** the consumer web engine, led by Runway ([ADR 0023](./adr/0023-consumer-engine-first-curators-deferred.md)). Curator, agent-commerce and payment features below are implemented but **deferred**: no new onboarding or feature work until the Phase 0 gate in [STRATEGY.md](./STRATEGY.md#phase-0--consumer-engine-and-retention-current).
+> **Current focus:** the consumer web engine, led by Runway ([ADR 0023](./adr/0023-consumer-engine-first-curators-deferred.md)). Curator, agent-commerce and payment features below are implemented but **deferred**: no new onboarding or feature work until the Phase 0 gate in [STRATEGY.md](./STRATEGY.md#phase-0--consumer-engine-and-retention-current) — except the bounded Moove settlement lane ([ADR 0031](./adr/0031-moove-settlement-lane-rails-reactivated.md)), which extends payment rails on existing inventory only.
 
 ## Consumer loop
 

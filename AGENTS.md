@@ -3,7 +3,7 @@
 > **OnPoint** is the trusted execution rail for agentic fashion commerce: fit-aware, machine-readable, locally payable offers over real merchant inventory.
 > Humans shop on branded storefronts with AI try-on. Agents execute against the **same inventory** via structured offers, paid try-on, checkout, and receipts.
 >
-> **Product focus (2026-11-03):** this API is live and supported, but product effort is on the consumer web app first; curator activation is deferred ([ADR 0023](./docs/adr/0023-consumer-engine-first-curators-deferred.md)). Expect thin supply.
+> **Product focus (2026-12-23):** this API is live and supported. Product effort is on the consumer web app first; curator activation is deferred ([ADR 0023](./docs/adr/0023-consumer-engine-first-curators-deferred.md)) — expect thin supply. Payment-rail work on existing inventory is active as a bounded lane ([ADR 0031](./docs/adr/0031-moove-settlement-lane-rails-reactivated.md)): a Moove settlement rail is being added to checkout and curator payouts, advertised in `quote.paymentRails` only when configured.
 >
 > **Supply note (2026-11-12):** the `channel3` curator ("Channel3 Market", `/s/channel3`) seeds real retail products from the Channel3 product API as try-on-only digital listings — `attributes.source: "channel3"`, `offerUrl` links out to the retailer. Try-on rails (cUSD/NEAR/PayPal) work on them like any digital listing.
 >
