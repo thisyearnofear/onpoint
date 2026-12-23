@@ -24,6 +24,7 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
   const verdicts = evs.filter((e) => e.type === 'runway_verdict');
   const shares = evs.filter((e) => e.type === 'runway_share');
   const fixEvents = evs.filter((e) => e.type === 'runway_fix').length;
+  const productClicks = evs.filter((e) => e.type === 'runway_product_click').length;
   const eventsWithoutPlayerHash = evs.filter((e) => !e.md.playerHash).length;
 
   // Rounds matched by distinct roundId (same round id counted once per side).
@@ -39,9 +40,20 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
     ? nonSampleSubmits.size / nonSampleStarts.size : null;
   const submissionRate = startRoundIds.size ? submitRoundIds.size / startRoundIds.size : null;
 
+  const trendModeByRound = new Map();
+  for (const e of starts) {
+    if (!e.md.roundId || trendModeByRound.has(e.md.roundId)) continue;
+    const mode = e.md.trendDataMode === 'live' ? 'live' : e.md.trendDataMode === 'fixture' ? 'fixture' : 'unknown';
+    trendModeByRound.set(e.md.roundId, mode);
+  }
+  const trendModeRoundIds = { live: new Set(), fixture: new Set(), unknown: new Set() };
+  for (const [roundId, mode] of trendModeByRound) trendModeRoundIds[mode].add(roundId);
+
   // Player-based metrics — only events carrying playerHash.
   const pStarts = starts.filter((e) => e.md.playerHash);
+  const pVerdicts = verdicts.filter((e) => e.md.playerHash);
   const players = new Set(pStarts.map((e) => e.md.playerHash)).size;
+  const activatedPlayers = new Set(pVerdicts.map((e) => e.md.playerHash)).size;
 
   const startsPerPlayer = new Map();
   for (const e of pStarts) {
@@ -89,10 +101,18 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
 
   // Share-to-player: starts tagged with a verified ref whose player is new.
   const seenBefore = new Set();
+  const firstReferredStartAt = new Map();
   let referredStarts = 0;
   for (const e of pStarts) {
-    if (e.md.ref && !seenBefore.has(e.md.playerHash)) referredStarts++;
+    if (e.md.ref && !seenBefore.has(e.md.playerHash)) {
+      referredStarts++;
+      firstReferredStartAt.set(e.md.playerHash, e.at);
+    }
     seenBefore.add(e.md.playerHash);
+  }
+  let referredActivations = 0;
+  for (const [player, startAt] of firstReferredStartAt) {
+    if (pVerdicts.some((e) => e.md.playerHash === player && e.at >= startAt)) referredActivations++;
   }
 
   return {
@@ -102,6 +122,8 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
     submissionRate,
     verdicts: verdicts.length,
     players,
+    activatedPlayers,
+    activationRate: players ? activatedPlayers / players : null,
     secondRoundRate,
     weeklyActivePlayers,
     d1Return: cohortRate(1),
@@ -112,10 +134,18 @@ function computeRunwayMetrics(events, { now = Date.now(), days = 14 } = {}) {
     shareChannels,
     shareToPlayer: {
       referredStarts,
+      referredActivations,
       shares: shares.length,
       rate: shares.length ? referredStarts / shares.length : null,
+      activationRate: referredStarts ? referredActivations / referredStarts : null,
     },
     fixEvents,
+    productClicks,
+    trendModeRounds: {
+      live: trendModeRoundIds.live.size,
+      fixture: trendModeRoundIds.fixture.size,
+      unknown: trendModeRoundIds.unknown.size,
+    },
     sampleRounds,
     submissionRateExcludingSamples,
     eventsWithoutPlayerHash,

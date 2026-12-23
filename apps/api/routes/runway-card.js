@@ -76,6 +76,9 @@ function cardSvg(result) {
     .map((l, i) => `<text x="706" y="${310 + i * 40}" font-size="27" font-style="italic" fill="#d4d4d8" font-family="Helvetica, Arial, sans-serif">${i === 0 ? '\u201c' : ''}${esc(l)}${i === wrappedVerdict.length - 1 ? '\u201d' : ''}</text>`)
     .join('');
   const lateTag = result.late ? `<rect x="1044" y="56" width="92" height="34" rx="17" fill="#fb923c" fill-opacity="0.15" stroke="#fb923c"/><text x="1090" y="79" text-anchor="middle" font-size="18" letter-spacing="2" fill="#fb923c" font-family="ui-monospace, Menlo, monospace">LATE</text>` : '';
+  const trendAttribution = result.trend?.dataMode === 'live' && result.trend?.matchedTerm
+    ? `<text x="64" y="594" font-size="16" fill="#71717a" font-family="Helvetica, Arial, sans-serif">Theme signal via Mindcase${result.trend.matchedTerm ? ` · “${esc(result.trend.matchedTerm)}”` : ''}</text>`
+    : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <radialGradient id="spot" cx="50%" cy="0%" r="90%">
@@ -95,6 +98,7 @@ function cardSvg(result) {
   ${paddle({ label: 'COHESION', value: s.cohesion ?? '\u2014', x: 264 })}
   ${paddle({ label: 'STYLING', value: s.styling ?? '\u2014', x: 464 })}
   ${verdictLines}
+  ${trendAttribution}
   <text x="1136" y="594" text-anchor="end" font-size="18" fill="#a1a1aa" font-family="Helvetica, Arial, sans-serif">Can you beat it? onpoint.trustfall.xyz/runway</text>
 </svg>`;
 }
@@ -117,6 +121,9 @@ function verticalCardSvg(result, { w, h }) {
   const py = h * 0.4;
   const gap = (w - 128 - pw * 3) / 2;
   const lateTag = result.late ? `<rect x="${w - 160}" y="96" width="92" height="34" rx="17" fill="#fb923c" fill-opacity="0.15" stroke="#fb923c"/><text x="${w - 114}" y="119" text-anchor="middle" font-size="18" letter-spacing="2" fill="#fb923c" font-family="ui-monospace, Menlo, monospace">LATE</text>` : '';
+  const trendAttribution = result.trend?.dataMode === 'live' && result.trend?.matchedTerm
+    ? `<text x="${cx}" y="${h - 88}" text-anchor="middle" font-size="20" fill="#71717a" font-family="Helvetica, Arial, sans-serif">Theme signal via Mindcase${result.trend.matchedTerm ? ` · “${esc(result.trend.matchedTerm)}”` : ''}</text>`
+    : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <defs>
     <radialGradient id="spot" cx="50%" cy="0%" r="90%">
@@ -136,6 +143,7 @@ function verticalCardSvg(result, { w, h }) {
   ${paddle({ label: 'COHESION', value: s.cohesion ?? '\u2014', x: 64 + pw + gap, y: py + 60, w: pw, h: 300, labelSize: 18, valueSize: 110 })}
   ${paddle({ label: 'STYLING', value: s.styling ?? '\u2014', x: 64 + (pw + gap) * 2, y: py + 60, w: pw, h: 300, labelSize: 18, valueSize: 110 })}
   ${verdictLines}
+  ${trendAttribution}
   <text x="${cx}" y="${h - 56}" text-anchor="middle" font-size="24" fill="#a1a1aa" font-family="Helvetica, Arial, sans-serif">Can you beat it? onpoint.trustfall.xyz/runway</text>
 </svg>`;
 }

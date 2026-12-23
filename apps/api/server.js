@@ -103,7 +103,8 @@ const json10mb = express.json({ limit: '10mb' });
 const raw10kb = express.raw({ type: 'application/json', limit: '10kb' });
 
 // ── Redis ────────────────────────────────────────────────────────
-const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
+if (!process.env.REDIS_URL) process.env.REDIS_URL = 'redis://localhost:6379';
+const redisUrl = process.env.REDIS_URL;
 const redis = new Redis(redisUrl);
 
 // Receipts and the other agent-core ledgers must outlive this process.
@@ -420,9 +421,6 @@ app.use('/api/curator', json1k, generalRateLimit, require('./routes/curator-wall
 app.use('/api/curator', json1k, generalRateLimit, require('./routes/agent-negotiate'));
 // complete carries the redemption response (order JSON) back to the buyer
 app.use('/api/pending-intents', json10kb, agentPollRateLimit, require('./routes/pending-intents'));
-// Seller queues: pending-negotiations + /api/negotiations/:sid + /api/seller-presence
-app.use('/api', json10kb, agentPollRateLimit, require('./routes/pending-negotiations'));
-
 // ── Referral Routes (public, rate-limited) ──────────────────────
 // Agent referral tracking and stats.
 
@@ -454,6 +452,9 @@ app.use('/api/looks', json10mb, generalRateLimit, require('./routes/agent-looks'
 app.use('/api/runway/rounds/:roundId/photo', json10mb, aiAnalysisRateLimit, aiAnalysisDailyLimit);
 app.use('/api/runway/metrics', json1k, serviceKeyAuth, require('./routes/runway-metrics'));
 app.use('/api/runway', json10mb, generalRateLimit, require('./routes/runway-api'));
+// Warm the fixed-row daily Mindcase bundle in the background. Without a key
+// this is a no-op; with one, the first player does not wait on the scrape.
+require('./lib/runway/mindcase-daily').startWarmupLoop();
 
 // ── Listing Routes (public, rate-limited) ───────────────────────
 // Similar physical items for digital listings (digital→physical funnel).
@@ -489,6 +490,9 @@ app.get('/status-ui', json1k, (req, res) => {
 
 // Catch-all for any remaining agent routes (fallback — all routes are ported)
 app.use('/api/agent', json10mb, serviceKeyAuth, generalRateLimit, require('./routes/agent'));
+
+// Seller queues: pending-negotiations + /api/negotiations/:sid + /api/seller-presence
+app.use('/api', json10kb, agentPollRateLimit, require('./routes/pending-negotiations'));
 
 // ── 404 Handler ─────────────────────────────────────────────────
 

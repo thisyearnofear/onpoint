@@ -38,7 +38,7 @@ export function JudgeAvatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const s = STYLE[persona] || { bg: "bg-muted", text: "text-muted-foreground", letter: "?" };
+  const s: { bg: string; text: string; letter: string; img?: string } = STYLE[persona] || { bg: "bg-muted", text: "text-muted-foreground", letter: "?" };
   return (
     <div
       aria-hidden

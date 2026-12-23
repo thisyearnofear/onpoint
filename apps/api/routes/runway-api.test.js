@@ -9,11 +9,13 @@ const require = createRequire(import.meta.url);
 const savedRedisUrl = process.env.REDIS_URL;
 const savedDbUrl = process.env.NEON_DATABASE_URL;
 const savedLinqMock = process.env.LINQ_MOCK;
+const savedMindcaseKey = process.env.MINDCASE_API_KEY;
 delete process.env.REDIS_URL;
 delete process.env.NEON_DATABASE_URL;
+delete process.env.MINDCASE_API_KEY;
 process.env.LINQ_MOCK = '1';
 afterAll(() => {
-  for (const [k, v] of [['REDIS_URL', savedRedisUrl], ['NEON_DATABASE_URL', savedDbUrl], ['LINQ_MOCK', savedLinqMock]]) {
+  for (const [k, v] of [['REDIS_URL', savedRedisUrl], ['NEON_DATABASE_URL', savedDbUrl], ['LINQ_MOCK', savedLinqMock], ['MINDCASE_API_KEY', savedMindcaseKey]]) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
@@ -22,11 +24,13 @@ afterAll(() => {
 const judge = require('../lib/runway/judge');
 const photo = require('../lib/runway/photo');
 const fix = require('../lib/runway/fix');
+const mindcaseDaily = require('../lib/runway/mindcase-daily');
 const router = require('./runway-api');
 
 const origJudge = judge.judgeOutfit;
 const origNormalise = photo.normaliseDataUrl;
 const origFix = fix.findFix;
+const origGetProduct = mindcaseDaily.getProductById;
 
 const OK_VERDICT = {
   ok: true,
@@ -55,6 +59,7 @@ describe('runway web api', () => {
     judge.judgeOutfit = origJudge;
     photo.normaliseDataUrl = origNormalise;
     fix.findFix = origFix;
+    mindcaseDaily.getProductById = origGetProduct;
   });
 
   it('GET /today returns theme, judges and the line number', async () => {
@@ -64,6 +69,8 @@ describe('runway web api', () => {
     expect(res.body.theme.id).toBeTruthy();
     expect(res.body.judges.map((j) => j.key)).toEqual(['miranda', 'edina', 'shaft']);
     expect(res.body.phoneNumber).toMatch(/^\+/);
+    expect(res.body.trend).toMatchObject({ source: 'fixture', dataMode: 'fixture' });
+    expect(res.body.products).toEqual([]);
   });
 
   it('POST /rounds validates playerId is a UUID v4', async () => {
@@ -82,6 +89,7 @@ describe('runway web api', () => {
     expect(start.body.persona.key).toBe('edina');
     expect(start.body.messages).toHaveLength(2);
     expect(start.body.deadline).toBeGreaterThan(Date.now());
+    expect(start.body.trend).toBeNull();
 
     const roundId = start.body.roundId;
     // wrong player / wrong round → 409
@@ -109,6 +117,7 @@ describe('runway web api', () => {
     photo.normaliseDataUrl = async (u) => u;
     fix.findFix = async () => null;
     const start = await request.post('/api/runway/rounds').send({ playerId: PID2 });
+    expect(start.body.trend).toMatchObject({ source: 'fixture', dataMode: 'fixture' });
     const res = await request.post(`/api/runway/rounds/${start.body.roundId}/photo`).send({ playerId: PID2, photoData: IMG });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('refused');
@@ -136,6 +145,20 @@ describe('runway web api', () => {
     // unknown / malformed round ids → 404
     expect((await request.post('/api/runway/rounds/abcdef012345/share').send({})).status).toBe(404);
     expect((await request.post('/api/runway/rounds/nope/share').send({})).status).toBe(404);
+  });
+
+  it('GET /products/:productId/click redirects only to a cached product', async () => {
+    mindcaseDaily.getProductById = async (id) => id === '0123456789ab'
+      ? { id, productUrl: 'https://shop.example.com/products/travel-set', merchant: 'Example Shop', query: 'travel matching set' }
+      : null;
+    const res = await request.get('/api/runway/products/0123456789ab/click?roundId=deadbeefcafe');
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('https://shop.example.com/products/travel-set');
+    expect(res.headers['cache-control']).toContain('no-store');
+    expect((await request.get('/api/runway/products/0123456789ab/click')).status).toBe(302);
+    mindcaseDaily.getProductById = async () => null;
+    expect((await request.get('/api/runway/products/0123456789ab/click')).status).toBe(404);
+    expect((await request.get('/api/runway/products/not-a-product/click')).status).toBe(404);
   });
 
   it('POST /rounds accepts an optional ref and ignores bad refs', async () => {

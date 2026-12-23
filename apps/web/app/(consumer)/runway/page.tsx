@@ -5,6 +5,7 @@ import { RunwayCtas } from "@/components/runway/RunwayCtas";
 import { RunwayWinners } from "@/components/social/RunwayWinners";
 import { FirstBadge } from "@/components/social/FirstBadge";
 import { JudgePick } from "@/components/runway/JudgePick";
+import { SafeImage } from "@/components/SafeImage";
 import type { StylistPersona } from "@repo/ai-client";
 import { RUNWAY_SAMPLES } from "@/lib/runway-samples";
 
@@ -18,6 +19,20 @@ interface Today {
   theme: { id: string; name: string; brief: string };
   judges: Array<{ key: StylistPersona; name: string; sample: string }>;
   phoneNumber: string;
+  trend?: {
+    source: "mindcase" | "fixture";
+    dataMode: "live" | "fixture";
+    headline?: string;
+    matchedTerm?: string | null;
+    generatedAt?: number;
+  };
+  products?: Array<{
+    id: string;
+    title: string;
+    merchant: string | null;
+    price: string | null;
+    imageUrl: string | null;
+  }>;
 }
 
 async function loadToday(): Promise<Today | null> {
@@ -72,6 +87,44 @@ export default async function RunwayPage() {
               <>
                 <p className="mt-3 font-display text-3xl tracking-[-0.02em]">{today.theme.name}</p>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{today.theme.brief}</p>
+                {today.trend?.dataMode === "live" && today.trend.matchedTerm ? (
+                  <p className="mt-3 border-l border-primary/50 pl-3 text-xs leading-relaxed text-muted-foreground">
+                    <span className="font-bold text-primary">Trend match</span> · {today.trend.headline} Signals via Mindcase.
+                  </p>
+                ) : today.trend?.dataMode === "live" ? (
+                  <p className="mt-3 border-l border-border pl-3 text-xs leading-relaxed text-muted-foreground">
+                    <span className="font-bold text-foreground/80">Live signals checked</span> · {today.trend.headline}
+                  </p>
+                ) : today.trend ? (
+                  <p className="mt-3 border-l border-border pl-3 text-xs leading-relaxed text-muted-foreground">
+                    <span className="font-bold text-foreground/80">Fixture mode</span> · live trend data is offline, so the editorial rotation is dealing today’s theme.
+                  </p>
+                ) : null}
+                {today.products?.length ? (
+                  <div className="mt-5 border-t border-border pt-4">
+                    <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Live product signals · via Mindcase</p>
+                    <div className="mt-3 space-y-2.5">
+                      {today.products.map((product) => (
+                        <a
+                          key={product.id}
+                          href={`/api/runway/products/${product.id}/click?from=runway&theme=${today.theme.id}`}
+                          className="group flex items-center gap-3"
+                        >
+                          {product.imageUrl && (
+                            <span className="relative block h-12 w-12 shrink-0 overflow-hidden border border-border bg-background">
+                              <SafeImage sources={[product.imageUrl]} alt="" fill unoptimized className="object-cover" fallbackIconSize={18} />
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold text-foreground group-hover:underline">{product.title}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{[product.merchant, product.price].filter(Boolean).join(" · ")}</span>
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">Google Shopping results; links open the product listing.</p>
+                  </div>
+                ) : null}
               </>
             ) : (
               <>

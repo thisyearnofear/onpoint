@@ -29,6 +29,7 @@ const RESULT = {
   verdict: 'Sharp shoulders. Finally, intent.',
   fixHint: 'a long wool coat',
   fix: { title: 'Night Edit', url: 'https://onpoint.trustfall.xyz/look/night-edit?sid=abc123def456&utm_source=imessage' },
+  trend: { source: 'mindcase', dataMode: 'live', headline: '“black leather” is moving on X today.', matchedTerm: 'black leather', generatedAt: Date.now() },
   late: false,
   provider: 'venice',
   createdAt: Date.now(),

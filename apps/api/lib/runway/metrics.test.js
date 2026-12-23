@@ -13,7 +13,7 @@ const ev = (eventType, at, metadata = {}) => ({ eventType, createdAt: at, metada
 describe('computeRunwayMetrics', () => {
   it('counts rounds by distinct roundId and matches submissions', () => {
     const events = [
-      ev('runway_start', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1' }),
+      ev('runway_start', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1', trendDataMode: 'live' }),
       ev('runway_start', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1' }), // dup round id
       ev('runway_start', day('2026-11-09'), { roundId: 'r2', playerHash: 'p2' }),
       ev('runway_submit', day('2026-11-09'), { roundId: 'r1', playerHash: 'p1' }),
@@ -25,17 +25,21 @@ describe('computeRunwayMetrics', () => {
     expect(m.submissionRate).toBeCloseTo(0.5);
     expect(m.verdicts).toBe(1);
     expect(m.players).toBe(2);
+    expect(m.activatedPlayers).toBe(1);
+    expect(m.activationRate).toBeCloseTo(0.5);
     expect(m.cohortWindowCaveat).toBe(true);
+    expect(m.trendModeRounds).toEqual({ live: 1, fixture: 0, unknown: 1 });
   });
 
   it('returns null rates on empty input', () => {
     const m = computeRunwayMetrics([], { now: NOW, days: 14 });
     expect(m.startedRounds).toBe(0);
     expect(m.submissionRate).toBeNull();
+    expect(m.activationRate).toBeNull();
     expect(m.secondRoundRate).toBeNull();
     expect(m.shareRate).toBeNull();
     expect(m.d1Return).toEqual({ rate: null, cohort: 0, returned: 0 });
-    expect(m.shareToPlayer).toEqual({ referredStarts: 0, shares: 0, rate: null });
+    expect(m.shareToPlayer).toEqual({ referredStarts: 0, referredActivations: 0, shares: 0, rate: null, activationRate: null });
     expect(m.eventsWithoutPlayerHash).toBe(0);
   });
 
@@ -87,18 +91,21 @@ describe('computeRunwayMetrics', () => {
       ev('runway_share', day('2026-11-08'), { roundId: 'a', channel: 'x', playerHash: 'p1' }),
       // new player arrives via ref → referredStart; repeats not counted
       ev('runway_start', day('2026-11-09'), { roundId: 'b', playerHash: 'p2', ref: 'a' }),
+      ev('runway_verdict', day('2026-11-09'), { roundId: 'b', playerHash: 'p2' }),
       ev('runway_start', day('2026-11-09'), { roundId: 'c', playerHash: 'p2', ref: 'a' }),
       // start with ref but no playerHash — excluded from referredStarts
       ev('runway_start', day('2026-11-09'), { roundId: 'd', ref: 'a' }),
       ev('runway_fix', day('2026-11-09'), { roundId: 'b' }),
+      ev('runway_product_click', day('2026-11-09'), { roundId: 'b', productId: '0123456789ab' }),
     ];
     const m = computeRunwayMetrics(events, { now: NOW, days: 14 });
     expect(m.shares).toBe(2);
-    expect(m.shareRate).toBe(1); // 2 shares / 2 verdicts
+    expect(m.shareRate).toBeCloseTo(2 / 3); // 2 shares / 3 verdicts
     expect(m.shareChannels).toEqual({ instagram: 1, x: 1 });
-    expect(m.shareToPlayer).toEqual({ referredStarts: 1, shares: 2, rate: 0.5 });
+    expect(m.shareToPlayer).toEqual({ referredStarts: 1, referredActivations: 1, shares: 2, rate: 0.5, activationRate: 1 });
     expect(m.fixEvents).toBe(1);
-    expect(m.eventsWithoutPlayerHash).toBe(2);
+    expect(m.productClicks).toBe(1);
+    expect(m.eventsWithoutPlayerHash).toBe(3);
   });
 
   it('tracks sampleRounds and submissionRateExcludingSamples', () => {

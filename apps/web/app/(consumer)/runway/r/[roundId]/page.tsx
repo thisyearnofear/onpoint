@@ -18,7 +18,14 @@ interface Result {
   total: number;
   verdict: string;
   fixHint: string;
-  fix: { kind: string; title: string; imageUrl: string | null; url: string } | null;
+  fix: { kind: string; title: string; imageUrl: string | null; url: string; merchant?: string | null; price?: string | null; productId?: string } | null;
+  trend?: {
+    source: "mindcase" | "fixture";
+    dataMode: "live" | "fixture";
+    headline?: string | null;
+    matchedTerm?: string | null;
+    generatedAt?: number | null;
+  } | null;
   late: boolean;
   createdAt: number;
 }
@@ -81,9 +88,24 @@ export default async function RunwayResultPage({
     <div className="min-h-dvh bg-background text-foreground">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.18),transparent_65%)]" />
       <main className="relative mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-8 px-4 py-16">
-        <p className="text-xs font-medium text-muted-foreground">
-          Runway · {result.themeName}
-        </p>
+        <div className="text-center">
+          <p className="text-xs font-medium text-muted-foreground">
+            Runway · {result.themeName}
+          </p>
+          {result.trend?.dataMode === "live" && result.trend.matchedTerm ? (
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+              <span className="font-bold text-primary">Trend match</span> · {result.trend.headline} Signals via Mindcase.
+            </p>
+          ) : result.trend?.dataMode === "live" ? (
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+              <span className="font-bold text-foreground/80">Live signals checked</span> · {result.trend.headline}
+            </p>
+          ) : result.trend ? (
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+              <span className="font-bold text-foreground/80">Fixture mode</span> · editorial rotation while live trend data was offline.
+            </p>
+          ) : null}
+        </div>
 
         <ScorePaddles scores={result.scores} total={result.total} judgeName={judgeName} />
 
@@ -110,6 +132,9 @@ export default async function RunwayResultPage({
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-muted-foreground">{result.fixHint}</p>
                 <p className="truncate text-base font-bold text-foreground">{result.fix.title}</p>
+                {(result.fix.merchant || result.fix.price) && (
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{[result.fix.merchant, result.fix.price].filter(Boolean).join(" · ")}</p>
+                )}
                 <GetItButton fix={result.fix} />
               </div>
             </div>

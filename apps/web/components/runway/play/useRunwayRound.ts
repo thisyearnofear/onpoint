@@ -82,7 +82,7 @@ export function useRunwayRound() {
         return;
       }
       if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-      setRound({ roundId: body.roundId, deadline: body.deadline, theme: body.theme, persona: body.persona, messages: body.messages });
+      setRound({ roundId: body.roundId, deadline: body.deadline, theme: body.theme, persona: body.persona, messages: body.messages, trend: body.trend || null });
       refSent.current = true;
       setJudge(judgeKey);
       setStage("round");

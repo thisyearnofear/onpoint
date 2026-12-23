@@ -15,6 +15,7 @@ const state = require('./state');
 const judge = require('./judge');
 const photo = require('./photo');
 const fix = require('./fix');
+const mindcaseDaily = require('./mindcase-daily');
 const { logFunnelEvent } = require('../funnel');
 const { playerHash } = require('./player-hash');
 const { webBaseUrl } = require('../agent-commerce');
@@ -47,6 +48,17 @@ const funnel = (eventType, metadata, surface = 'imessage', chatId = null) => {
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const fmtTotal = (n) => Number(n).toFixed(1);
 
+function trendForRound(trend, themeId) {
+  if (!trend || trend.themeId !== themeId) return null;
+  return {
+    source: trend.source,
+    dataMode: trend.dataMode,
+    headline: trend.headline || null,
+    matchedTerm: trend.matchedTerm || null,
+    generatedAt: trend.generatedAt || null,
+  };
+}
+
 /**
  * Deal a new round. Returns status 'started' or 'capped' (daily round cap —
  * round/theme/messages are null in that case except the persona cap line).
@@ -63,13 +75,26 @@ async function startRound(chatId, { personaKey, themeId, now = Date.now(), surfa
     };
   }
   const prev = await state.getRound(chatId);
-  const theme = THEME_IDS.has(themeId) ? getTheme(themeId) : pickTheme(prev?.recentThemes || []);
+  let theme;
+  let trend = null;
+  if (THEME_IDS.has(themeId)) {
+    theme = getTheme(themeId);
+    trend = await mindcaseDaily.getCachedDailyTrendBundle({ now });
+  } else {
+    const exclude = prev?.recentThemes || [];
+    trend = await mindcaseDaily.getDailyTrendBundle({ now, maxWaitMs: 900 });
+    theme = trend?.themeId && !exclude.includes(trend.themeId)
+      ? getTheme(trend.themeId)
+      : pickTheme(exclude);
+  }
   const recentThemes = [theme.id, ...(prev?.recentThemes || [])].slice(0, 5);
+  const roundTrend = trendForRound(trend, theme.id);
   const round = await state.saveRound(chatId, state.newRound({
     themeId: theme.id,
     persona: persona.key,
     now,
     recentThemes,
+    trend: roundTrend,
   }));
   let referredBy = null;
   if (typeof ref === 'string' && /^[a-f0-9]{12}$/.test(ref)) {
@@ -82,11 +107,17 @@ async function startRound(chatId, { personaKey, themeId, now = Date.now(), surfa
     persona: persona.key,
     roundId: round.roundId,
     ...(referredBy ? { ref: referredBy } : {}),
+    ...(roundTrend ? {
+      trendSource: roundTrend.source,
+      trendDataMode: roundTrend.dataMode,
+      ...(roundTrend.matchedTerm ? { trendMatchedTerm: roundTrend.matchedTerm } : {}),
+    } : {}),
   }, surface, chatId);
   return {
     status: 'started',
     round,
     theme,
+    trend: roundTrend,
     persona: { key: persona.key, name: persona.name },
     messages: [pick(persona.intro), persona.start(theme)],
   };
@@ -127,7 +158,7 @@ async function submitPhoto(chatId, { photoUrl, imageDataUrl, now = Date.now(), s
 
   let verdict;
   try {
-    verdict = await judge.judgeOutfit({ imageDataUrl: dataUrl, theme, persona, late });
+    verdict = await judge.judgeOutfit({ imageDataUrl: dataUrl, theme, persona, late, trend: round.trend || null });
   } catch (err) {
     logger.warn('runway judge failed', { component: 'runway', error: err.message });
     funnel('runway_unavailable', { roundId: round.roundId }, surface, chatId);
@@ -144,7 +175,7 @@ async function submitPhoto(chatId, { photoUrl, imageDataUrl, now = Date.now(), s
   }
 
   const channel = surface === 'imessage' ? 'imessage' : 'direct';
-  const foundFix = await fix.findFix({ theme, fixTags: verdict.fixTags, channel, personaKey: persona.key });
+  const foundFix = await fix.findFix({ theme, fixTags: verdict.fixTags, channel, personaKey: persona.key, roundId: round.roundId });
   if (foundFix) funnel('runway_fix', { roundId: round.roundId, shareId: foundFix.shareId, kind: foundFix.kind }, surface, chatId);
 
   const result = await state.saveResult(round.roundId, {
@@ -156,7 +187,16 @@ async function submitPhoto(chatId, { photoUrl, imageDataUrl, now = Date.now(), s
     total: verdict.total,
     verdict: verdict.verdict,
     fixHint: verdict.fixHint,
-    fix: foundFix ? { title: foundFix.title, url: foundFix.url, kind: foundFix.kind, imageUrl: foundFix.imageUrl } : null,
+    fix: foundFix ? {
+      title: foundFix.title,
+      url: foundFix.url,
+      kind: foundFix.kind,
+      imageUrl: foundFix.imageUrl,
+      ...(foundFix.merchant ? { merchant: foundFix.merchant } : {}),
+      ...(foundFix.price ? { price: foundFix.price } : {}),
+      ...(foundFix.productId ? { productId: foundFix.productId } : {}),
+    } : null,
+    ...(round.trend ? { trend: round.trend } : {}),
     late,
     provider: verdict.provider,
     createdAt: now,

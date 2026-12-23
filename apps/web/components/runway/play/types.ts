@@ -2,12 +2,21 @@ import type { StylistPersona } from "@repo/ai-client";
 
 export type Stage = "intro" | "round" | "preview" | "judging" | "result" | "capped" | "error";
 
+export interface RoundTrend {
+  source: "mindcase" | "fixture";
+  dataMode: "live" | "fixture";
+  headline?: string | null;
+  matchedTerm?: string | null;
+  generatedAt?: number | null;
+}
+
 export interface RoundState {
   roundId: string;
   deadline: number;
   theme: { id: string; name: string; brief: string };
   persona: { key: string; name: string };
   messages: string[];
+  trend?: RoundTrend | null;
 }
 
 export interface ResultState {
@@ -16,7 +25,7 @@ export interface ResultState {
   verdict: string;
   fixHint: string;
   late: boolean;
-  fix?: { kind: string; title: string; imageUrl: string | null; url: string } | null;
+  fix?: { kind: string; title: string; imageUrl: string | null; url: string; merchant?: string | null; price?: string | null; productId?: string } | null;
 }
 
 /** The score being challenged, loaded from ?ref=<roundId> (a shared result). */

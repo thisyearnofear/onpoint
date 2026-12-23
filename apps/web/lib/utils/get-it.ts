@@ -20,11 +20,15 @@ export const GET_IT_LABELS: Record<string, string> = {
   listing: "Get it",
   look: "Get it",
   inspiration: "Try it on",
+  product: "See the product",
 };
 
 export function getItTarget(
-  fix: { kind?: string; url?: string } | null | undefined,
+  fix: { kind?: string; url?: string; merchant?: string | null } | null | undefined,
 ): GetItTarget {
+  if (fix?.kind === "product" && fix.url) {
+    return { label: "See the product", href: fix.url };
+  }
   const label = fix?.kind ? GET_IT_LABELS[fix.kind] : undefined;
   if (!label || !fix?.url) return CURATORS_FALLBACK;
   return { label, href: fix.url };
