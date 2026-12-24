@@ -2,7 +2,8 @@
 
 **Status**: Partially implemented — live discovery, binding quote, real sandbox
 session, and credential issuance validated; one Browser Harness attempt ended
-with an unknown timeout and no merchant order is claimed
+with an unknown timeout and no merchant order is claimed. Prava's December 2026
+Shopping API migration path is assessed below but not implemented.
 **Date**: 2026-08-01
 **Integration**: `prava` CLI (UCP discovery) + REST `POST /v1/sessions` (payment rail)
 
@@ -25,6 +26,17 @@ with an unknown timeout and no merchant order is claimed
 >   line `+14243945528`, all events), and the Prava CLI agent is linked
 >   (`aa_01KYZ4G7D34207F74VJSDKBEMM`, active).
 > The original MCP-client proposal is retained below for historical context.
+
+> **Update (2026-12-24) — Commerce/Shopping API reassessment.** Prava's
+> 2026-12-23 Commerce API (documented as the Shopping API) materially
+> improves the integration boundary that shaped this ADR: product discovery,
+> variant selection, final-price quoting, and quote-backed checkout are now
+> documented as first-class REST API operations, with a sandbox free tier.
+> This is a migration opportunity, not evidence of a completed OnPoint order.
+> The hackathon-era text below remains the accurate record of what was built
+> and validated at the time; do not read the new API into the existing
+> implementation until the migration described below is actually performed
+> and verified.
 
 ## Context
 
@@ -154,6 +166,73 @@ calls the REST API directly, and is a **Linq sender to iMessage** + the
 | Localhost startup-ready | $5k Anthropic | existing live product + credible continuation |
 | OpenAI / Senso | (optional) | styling reasoning / verified merchant context — only if core is green |
 
+## December 2026 reassessment — REST-native quote-backed checkout
+
+Prava's Commerce/Shopping API launch (2026-12-23) closes much of the boundary
+that made this hackathon integration awkward. It does **not** retrospectively
+complete the missing merchant order, and it is not yet part of OnPoint's
+implementation.
+
+### What changed
+
+| Hackathon-era constraint | Documented Shopping API shape | Consequence for OnPoint |
+|---|---|---|
+| Discovery ran by shelling to the production-only `prava` CLI | `POST /v1/shop/search` and `POST /v1/shop/fetchProduct` are REST endpoints authenticated by the application secret key | Discovery can move behind the existing facade without a linked-agent CLI dependency |
+| Quotes came from the CLI and revolved around a merchant checkout session id | `POST /v1/shop/quote` returns a `quote_id`, final amount, item/shipping/tax breakdown, shipping options, checkout terms, warnings, and expiry | The order record should store the quote and its expiry instead of reconstructing price truth from discovery output |
+| REST sessions used custom merchant/product payloads and stopped at credential issuance | `POST /v1/sessions` can be created from the quote with `purchase_context: { quote: true, quote_id }`; amount and currency must match the quote total | Session creation no longer duplicates merchant or line-item state, reducing drift between what was quoted and what was approved |
+| OnPoint passed token/cryptogram/expiry into `shop checkout` | For quote-backed checkout, Prava completes the merchant checkout after approval; payment results are credential-free transaction summaries plus `merchant_res` | The quote-backed path can remove raw one-time credential handling and treat `/checkout` as a polling/refresh transition rather than an OnPoint-executed payment action |
+| Browser Harness outcome could be unknown | `merchant_res.status` can still be `unknown`; docs warn not to place the order again until the result is known | The truthful `checkout_unknown` state remains necessary; automation must not double-submit a merchant order |
+
+### Constraints that still matter
+
+- **Coverage is not arbitrary web checkout.** Current documented protocol coverage is UCP/participating Shopify merchants, with selected non-protocol merchants configured individually. Treat broad merchant-count marketing as distribution potential, not proof that any merchant OnPoint names can be checked out today.
+- **One merchant per quote/session.** Items in a quote must belong to the same merchant. A multi-brand look still requires separate quotes, sessions, approvals, and merchant orders; there is no atomic cross-merchant cart.
+- **Quotes are asynchronous and short-lived.** A quote can take up to about a minute and is valid for up to five minutes in the API reference; the launch marketing says “about 15 minutes,” so treat the stricter API contract as authoritative. The session must be created — and the shopper must approve — before expiry. The messaging UX needs explicit “approve now” and “refresh quote” states.
+- **The final amount is authoritative.** Use the quote's `final_amount`, not a sum of displayed items, and do not create a session for a different amount or currency.
+- **Sandbox capacity is finite.** The sandbox free tier is 50 successful searches, 50 successful product fetches, and 20 quotes per application, and the totals do not reset. Unit tests should use fixtures; reserve sandbox calls for contract and end-to-end verification.
+- **Sandbox simulation is not fulfillment.** `sandbox_simulation` can exercise completed-order UI after a terminal merchant payment outcome, but `observed_result` preserves what actually happened. Never fulfill, ship, or claim a real merchant order from a simulated success.
+- **Bring-your-own discovery is gated.** Prava supports using its payment/checkout layer with external discovery only in production on a paid plan and after contacting support. This does not yet bridge OnPoint's own curator inventory into Prava.
+- **Issuing-country support needs direct confirmation.** Launch materials say cards issued in 13 countries are supported and name the US, Canada, Australia, Singapore, and Japan, but the docs do not publish the full authoritative list. A launch-thread reply reportedly said UK/EU-issued cards were not yet enabled; that claim could not be independently verified from the docs on 2026-12-24. Treat UK/EU production card support as unconfirmed until Prava support answers directly, especially for a UK-based operator, and do not confuse Prava's many supported pricing currencies with card issuing countries.
+- **Merchant support does not imply fulfillment.** Even a real `merchant_res.orderId` is an order-placement proof, not evidence of delivery quality, returns, inventory accuracy, or customer support.
+
+### Migration shape when this lane is reopened
+
+The existing facade already has the right product-level state machine, so the
+migration should be transport- and state-model-focused rather than a rewrite:
+
+1. Implement REST-backed versions of `shopSearch`, `shopProduct`, and
+   `shopQuote` in `apps/api/lib/prava-client.js`, keeping the facade-facing
+   normalized shapes stable where possible.
+2. Store the opaque `quote_id`, `final_amount`, amount breakdown, selected
+   shipping option, checkout terms, warnings, merchant, and expiry on the order.
+3. Create sessions with the quote-backed `purchase_context` object. Do not send
+   a custom merchant/product payload for the same order.
+4. Poll `GET /v1/sessions/{sessionId}/payment-result` as a quote-backed
+   checkout: read top-level `status`, canonical errors, `transactions`,
+   `merchant_res`, and `observed_result`; do not expect token, CVV, or expiry
+   in this path.
+5. Preserve `/prava/order/:id/checkout` only as a compatibility/refresh
+   transition while the client contract settles. Prava, not OnPoint, executes
+   the merchant checkout in the new model.
+6. Add contract fixtures for quote expiry, shipping-option change, quote/session
+   amount mismatch, multiple merchants, unknown merchant outcome, simulated
+   sandbox completion, and `TRIES_EXHAUSTED`.
+7. Validate one real sandbox quote-backed lifecycle before touching production,
+   and record the exact evidence level separately from any real production
+   merchant order.
+
+### Usefulness to OnPoint, assessed 2026-12-24
+
+| Horizon | Assessment | Reason |
+|---|---|---|
+| HackTheFashion Global'26, before submission | **Low / explicitly out of scope** | It does not improve Clothsy render quality, latency, consent, judge access, or the evaluation evidence being scored this week. Starting a payment migration now would repeat the old failure mode of comfortable infrastructure work displacing the judgeable artifact. |
+| Post-submission commerce evidence | **High** | It directly targets OnPoint's weakest Prava evidence gap: no completed merchant order. A quote-backed lifecycle could produce stronger proof than the current credential-issuance-only sandbox path. |
+| Fit with OnPoint inventory | **Partial** | UCP fashion merchants are category-aligned, but OnPoint's own curator/Channel3 inventory is not automatically covered. Bring-your-own discovery is production/paid-plan/support-gated, so the migration does not yet close the loop for the exact retail-linked garments used in the HackTheFashion demo. |
+| Implementation cost | **Moderate, bounded if treated as transport migration** | The existing facade state machine can survive, but quote expiry, one-merchant-per-session splitting, credential-free result handling, unknown merchant outcomes, and sandbox simulation labeling all need contract tests. |
+| Evidence value | **Potentially strong, only after a real lifecycle** | Docs and sandbox fixtures are not evidence. Sandbox simulation is useful for UI states but explicitly not fulfillment. The valuable artifact is a real quote-backed merchant order with the unknown-outcome path handled honestly. |
+
+Verification notes for the reassessment: the API references checked on 2026-12-24 confirm the REST search/product/quote shape, 50/50/20 non-resetting sandbox free tier, quote expiry of up to five minutes, quote-backed `purchase_context`, credential-free quote-backed payment results, `merchant_res` including `unknown`, Browser Harness checkout, UCP/participating-Shopify coverage, and sandbox-simulation labeling. The launch blog confirms the 2026-12-23 launch, Visa/Mastercard support, and the 15,000+ merchant marketing claim; that merchant count remains distribution potential rather than proof that any particular merchant can be checked out.
+
 ## Consequences
 
 ### Intended benefits (not transaction evidence)
@@ -201,6 +280,15 @@ calls the REST API directly, and is a **Linq sender to iMessage** + the
 ## References
 
 - Prava docs: https://docs.prava.space/
+- Prava changelog (Shopping API, 2026-12-23): https://docs.prava.space/changelog
+- Prava Commerce API launch post: https://www.prava.space/blog/prava-commerce-api
+- Prava Shopping API overview: https://docs.prava.space/api-reference/shop/overview
+- Prava quote contract: https://docs.prava.space/api-reference/shop/quote
+- Prava quote-backed session contract: https://docs.prava.space/api-reference/create-session
+- Prava payment-result contract: https://docs.prava.space/api-reference/get-payment-result
+- Prava commerce-protocol coverage: https://docs.prava.space/integration/protocols
+- Prava Browser Harness behavior: https://docs.prava.space/integration/browser-harness
+- Prava sandbox simulation boundary: https://docs.prava.space/api-reference/testing#simulate-successful-payment-completion
 - Prava MCP: `https://mcp.pay.prava.space/mcp`
 - Prava REST: `https://sandbox.api.prava.space/v1/sessions` (sandbox) /
   `https://api.prava.space` (production)

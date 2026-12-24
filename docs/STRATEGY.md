@@ -191,7 +191,7 @@ The operating primitive is a **trusted executable offer**: a product with enough
 - Digital-to-physical discovery from digital curator designs.
 - Agent-created looks, share cards, referrals, and SDK helpers.
 - Agent identity, spending controls, receipts, and operational dashboards.
-- Prava/Linq discovery, quote, permission, hosted-return, and message handoff work.
+- Prava/Linq discovery, quote, permission, hosted-return, and message handoff work (hackathon-era hybrid; the December 2026 REST Shopping API migration is assessed in [ADR 0017](./adr/0017-prava-agent-checkout.md) but not implemented).
 
 ### Evidence levels
 
@@ -203,7 +203,7 @@ The operating primitive is a **trusted executable offer**: a product with enough
 | Repeatedly proven    | Independent agents/merchants use it at meaningful volume        | **Not yet established; this is the current strategic proof gap**         |
 | Strategically proven | Supply, demand, economics, retention, and outcomes meet targets | **Not yet proven**                                                       |
 
-The Prava integration is permission-ready and sandbox-validated; it does not claim a completed merchant order. Self-check and fixture paths validate orchestration, not payment or fulfillment.
+The Prava integration is permission-ready and sandbox-validated through credential issuance; it does not claim a completed merchant order. Self-check and fixture paths validate orchestration, not payment or fulfillment. Prava's December 2026 Commerce API (the REST Shopping API in Prava's docs) now documents a cleaner quote-backed checkout path, but OnPoint has neither migrated to it nor validated it; it is an upgrade path, not current evidence.
 
 Historical deployment and test evidence is preserved in git history and the [Phase 1 audit](./ops/phase1-audit.md), but current numbers must be refreshed before being used as present-tense traction claims.
 

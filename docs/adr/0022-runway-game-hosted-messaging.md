@@ -20,6 +20,15 @@
 > account is renewed. References to Linq below describe the original
 > deployment; the semantics carry over to the Spectrum adapter.
 
+> **Update (2026-12-24) — Prava Commerce/Shopping API context.** Prava's
+> 2026-12-23 Commerce API creates a credible migration path for the shopping
+> mission: REST-native discovery, final-price quotes, and quote-backed
+> checkout reduce the hackathon-era CLI/credential split. It does not
+> invalidate this ADR. The decision below was driven primarily by channel fit,
+> retention, and the need to build OnPoint's own supply graph; the currently deployed Prava
+> flow also remains unmigrated, so “cannot complete in its current mode” is
+> still accurate until ADR 0017's reassessment is implemented and verified.
+
 ## Context
 
 OnPoint runs a live iMessage line through Linq (ADR 0017). Today every inbound message starts a Prava checkout mission over **external US Shopify merchants**, which run on deterministic fixtures in self-check mode. That surface:
