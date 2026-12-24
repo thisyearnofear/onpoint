@@ -1046,7 +1046,7 @@ export function VirtualTryOn({
                             Demo fitting room ready
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            A real retail-linked garment is selected. The render can take 20–30 seconds; the result is visual guidance, not sizing certainty.
+                            A real retail-linked garment is selected. The first live render can take about 40 seconds; the result is visual guidance, not sizing certainty.
                           </p>
                         </div>
                         <GarmentPicker

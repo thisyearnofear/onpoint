@@ -113,6 +113,9 @@ describe("Fitting room flattening", () => {
       deepLinkFrom: "channel3",
       deepLinkItem: "42811725-4f25-4be3-af97-398cb32d7f88",
     });
+    for (const id of ["your-try-ons", "ask-stylist", "settings"]) {
+      expect(panel(id)).toBeNull();
+    }
   });
 
   it("opens the panel a retired tab asked for, then drops the tab", async () => {

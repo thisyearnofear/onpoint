@@ -116,13 +116,13 @@ const TRY_ON_WAIT_LINES = [
 
 const DEMO_TRY_ON_STAGES = [
   { at: 0, label: "Preparing inputs", detail: "Photo and garment locked", icon: Shirt },
-  { at: 5, label: "Rendering garment", detail: "Fabric simulation in progress", icon: Wand2 },
-  { at: 16, label: "Fit fidelity pass", detail: "Checking placement and proportion", icon: Scan },
-  { at: 26, label: "Finishing render", detail: "Preparing the result", icon: Sparkles },
+  { at: 8, label: "Rendering garment", detail: "Fabric simulation in progress", icon: Wand2 },
+  { at: 24, label: "Fit fidelity pass", detail: "Checking placement and proportion", icon: Scan },
+  { at: 34, label: "Finishing render", detail: "Preparing the result", icon: Sparkles },
 ];
 
 const DEMO_TRY_ON_WAIT_LINES = [
-  "Live garment renders often take 20–30 seconds. The elapsed timer is real.",
+  "First live garment renders can take about 40 seconds. The elapsed timer is real.",
   "The result is visual guidance, not sizing certainty — verify fabric and size before buying.",
   "If the render fails, retrying is safe. You can also choose another garment.",
   "When the result lands, the evidence line says whether it was live or cached.",
@@ -315,7 +315,7 @@ export function TryOnResult({
                 title="Rendering your try-on"
                 stages={demoMode ? DEMO_TRY_ON_STAGES : TRY_ON_STAGES}
                 lines={demoMode ? DEMO_TRY_ON_WAIT_LINES : TRY_ON_WAIT_LINES}
-                tauSeconds={demoMode ? 24 : 50}
+                tauSeconds={demoMode ? 32 : 50}
               />
             ) : image ? (
               <motion.div

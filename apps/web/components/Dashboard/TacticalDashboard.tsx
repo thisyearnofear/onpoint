@@ -110,17 +110,19 @@ export function TacticalDashboard() {
             />
           </div>
 
-          <div className="mt-8 space-y-3">
-            <Panel id="your-try-ons" title="Your try-ons" hint="Every render you kept, with its scores and share cards.">
-              <MyLooksPanel onBackToTryOn={() => scrollToFittingRoom()} />
-            </Panel>
-            <Panel id="ask-stylist" title="Ask a stylist" hint="A conversation with your style profile already in it.">
-              <StylistPanel />
-            </Panel>
-            <Panel id="settings" title="Settings" hint="Wallet, connected accounts, and the accounts this app signs you into.">
-              <SettingsPanel />
-            </Panel>
-          </div>
+          {deepLinkContext?.demo !== true && (
+            <div className="mt-8 space-y-3">
+              <Panel id="your-try-ons" title="Your try-ons" hint="Every render you kept, with its scores and share cards.">
+                <MyLooksPanel onBackToTryOn={() => scrollToFittingRoom()} />
+              </Panel>
+              <Panel id="ask-stylist" title="Ask a stylist" hint="A conversation with your style profile already in it.">
+                <StylistPanel />
+              </Panel>
+              <Panel id="settings" title="Settings" hint="Wallet, connected accounts, and the accounts this app signs you into.">
+                <SettingsPanel />
+              </Panel>
+            </div>
+          )}
         </main>
       </div>
     </>

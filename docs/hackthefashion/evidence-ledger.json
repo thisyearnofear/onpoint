@@ -4,8 +4,102 @@
   "budget": {
     "clothsyAllocation": 100,
     "selfImposedPreSubmissionCap": 20,
-    "creditsSpentRecorded": 0,
-    "creditAccounting": "Estimated per entry from provider=clothsy-ai and cached=false. Cached repeated runs are recorded as zero estimated Clothsy credit delta. If Clothsy exposes a balance endpoint before submission, reconcile this total against the provider dashboard or API."
+    "creditsSpentRecorded": 1,
+    "creditAccounting": "Estimated per entry from provider=clothsy-ai and cached=false. Cached repeated runs are recorded as zero estimated Clothsy credit delta. If Clothsy exposes a balance endpoint before submission, reconcile this total against the provider dashboard or API. Provider account endpoint showed 20 credits before the first smoke and 19 after it, matching the one-credit estimate.",
+    "providerAccountCreditsObservedAtKeyValidation": 20,
+    "providerAccountCreditsObservedAfterFirstSmoke": 19,
+    "providerAccountCreditsObservationAt": "2026-12-24T21:01:17Z",
+    "providerAccountCreditsObservedAfterBrowserCacheChecks": 19
   },
-  "entries": []
+  "entries": [
+    {
+      "id": "model1-shirt:2026-12-24T20:49:13.002Z",
+      "recordedAt": "2026-12-24T20:49:13.002Z",
+      "target": "https://onpoint.trustfall.xyz/api/ai/virtual-tryon",
+      "caseKey": "model1-shirt",
+      "purpose": "baseline clean upper-body render",
+      "sample": {
+        "key": "model-1",
+        "label": "Demo model 1",
+        "url": "https://onpoint.trustfall.xyz/assets/1Model.png",
+        "consentBasis": "Supplied evaluation asset; adult demo photo; evaluation use only"
+      },
+      "garment": {
+        "key": "shirt",
+        "curatorSlug": "channel3",
+        "listingId": "a5a3c4cc-d672-42df-99c2-b4eb774f4bbb",
+        "title": "Boden \u2014 Double Cloth Shirt",
+        "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/a5a3c4cc-d672-42df-99c2-b4eb774f4bbb.webp",
+        "brand": "Boden",
+        "retailDomain": "us.boden.com",
+        "category": "shirts-2",
+        "rubricFocus": "baseline upper-body garment placement and sleeve boundaries"
+      },
+      "request": {
+        "mode": "consumer-proxy-generate-outfit-image",
+        "tryOnConsent": true,
+        "photoInput": "public-sample-url",
+        "garmentInput": "public-garment-url"
+      },
+      "response": {
+        "status": "success",
+        "httpStatus": 200,
+        "transportError": null,
+        "elapsedMs": 40700,
+        "provider": "clothsy-ai",
+        "cached": false,
+        "imageConditioned": true,
+        "fallbackReason": null,
+        "upstreamLatencyMs": 40326,
+        "errorClass": null,
+        "apiError": null,
+        "generatedImage": "https://api.clothsyai.fabricvton.com/i/Y215MjFhbG1rMDBneGxkMGYzanBqdGJjOC4xNzk4MjMxNzI5.HcIbj4FPxRJUIq78iCoakS-xO6D",
+        "clothsyTryonId": "6e2ba608-b582-4fc4-aa62-6799937fadf4"
+      },
+      "creditAccounting": {
+        "clothsyCreditSpentEstimate": 1,
+        "basis": "estimate: provider=clothsy-ai and cached=false is counted as one Clothsy try-on; cache hits and fallback providers count as zero"
+      },
+      "visualReview": {
+        "reviewed": true,
+        "garmentIdentity": 2,
+        "placement": 2,
+        "personPreservation": 2,
+        "artifacting": 2,
+        "commerceUsefulness": 2,
+        "notes": "Output clearly preserves the requested blue short-sleeve button-up shirt, including collar, buttons, pocket, boxy cut, and cloth-like texture. Placement at neckline, shoulders, sleeves, and hem is plausible. Face, pose, body shape, skin tone, and proportions are preserved. No severe boundary or identity artifacts were visible at normal inspection size. Useful commerce guidance when paired with the explicit sizing limitation; this is a single-case visual review, not a generalized accuracy claim."
+      },
+      "evidenceArtifacts": {
+        "generatedImageLocal": "docs/hackthefashion/evidence/model1-shirt-20261224-clothsy.jpg",
+        "garmentImageLocal": "docs/hackthefashion/evidence/model1-shirt-garment-boden.png",
+        "sourcePersonImage": "https://onpoint.trustfall.xyz/assets/1Model.png",
+        "note": "Generated image archived because Clothsy resultUrl is short-lived."
+      }
+    }
+  ],
+  "updatedAt": "2026-12-24T21:41:04Z",
+  "verificationArtifacts": [
+    {
+      "type": "production-judge-path-desktop-cache-hit",
+      "verifiedAt": "2026-12-24T20:59:00Z",
+      "url": "https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt",
+      "browserSurface": "desktop-width ego browser",
+      "result": "Consent-gated sample autoloaded; Boden shirt preselected; Generate AI Try-On returned the cached Clothsy result; evidence line read \"Cached result served \u2014 repeated demo run, no new render request. Provider: clothsy-ai. Original live round trip: 40.3s.\"",
+      "screenshots": [
+        "docs/hackthefashion/evidence/production-judge-path-cache-hit-20261224.png",
+        "docs/hackthefashion/evidence/production-judge-path-cache-evidence-20261224.png"
+      ],
+      "clothsyCreditSpentEstimate": 0,
+      "uiState": "Pre-polish production build: generic secondary panels are visible in these screenshots and were subsequently hidden for the exact judge demo path in the local correction being committed with this evidence."
+    },
+    {
+      "type": "production-judge-path-mobile-cache-hit",
+      "verifiedAt": "2026-12-24T21:01:00Z",
+      "url": "https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt&mobilecheck=1",
+      "browserSurface": "390x844 mobile emulation in ego browser",
+      "result": "Consent-gated sample autoloaded; cached Clothsy result and truthful cache evidence rendered; innerWidth and scrollWidth were both 390, so no horizontal overflow was detected. The mobile screenshot capture itself timed out waiting for a rendered frame; textual/DOM verification succeeded.",
+      "screenshots": [],
+      "clothsyCreditSpentEstimate": 0
+    }
+  ]
 }
