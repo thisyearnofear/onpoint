@@ -74,6 +74,7 @@ scripts/*
 !scripts/prava-webhook-smoke.mjs
 !scripts/seed-digital-curator.mjs
 !scripts/paypal-verify.mjs
+!scripts/runway-tiktok-report.mjs
 # NEAR demo tooling (credentials stay ignored via near-credentials*.json below)
 !scripts/near-spike/
 scripts/near-spike/near-credentials*.json
