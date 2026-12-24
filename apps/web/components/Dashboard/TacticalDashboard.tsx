@@ -6,6 +6,10 @@ import dynamic from "next/dynamic";
 import { ChevronRight } from "lucide-react";
 import { TryOnPanel } from "./TryOnPanel";
 import { NewUserOnboarding } from "./NewUserOnboarding";
+import {
+  demoGarmentForKey,
+  isHackTheFashionDemo,
+} from "../../lib/utils/hackthefashion-demo";
 
 const PanelLoading = () => (
   <div className="flex min-h-[30vh] items-center justify-center" role="status">
@@ -31,6 +35,7 @@ interface DeepLinkContext {
   from?: string;
   item?: string;
   persona?: string;
+  demo?: boolean;
 }
 
 function panelForTab(value: string | null | undefined): string | undefined {
@@ -50,10 +55,12 @@ export function TacticalDashboard() {
   // Derived, not stored: setting a fresh object here on every URL read
   // re-renders, which re-runs the effect below, which sets it again.
   const deepLinkContext = useMemo<DeepLinkContext | null>(() => {
-    const from = searchParams.get("from") || undefined;
-    const item = searchParams.get("item") || undefined;
+    const demo = isHackTheFashionDemo(searchParams.get("demo"));
+    const demoGarment = demo ? demoGarmentForKey(searchParams.get("garment")) : null;
+    const from = searchParams.get("from") || demoGarment?.curatorSlug || undefined;
+    const item = searchParams.get("item") || demoGarment?.listingId || undefined;
     const persona = searchParams.get("persona") || undefined;
-    return from || item || persona ? { from, item, persona } : null;
+    return from || item || persona || demo ? { from, item, persona, demo } : null;
   }, [searchParams]);
 
   useEffect(() => {
@@ -98,6 +105,7 @@ export function TacticalDashboard() {
               deepLinkFrom={context?.from}
               deepLinkItem={context?.item}
               deepLinkPersona={context?.persona}
+              demoMode={deepLinkContext?.demo === true}
               onDismissDeepLink={() => setDismissedKey(handoffKey)}
             />
           </div>

@@ -88,6 +88,8 @@ describe("buildReceiptView — paypal purchase", () => {
     const capture = rows.find((r) => r.label === "PayPal capture");
     expect(capture?.value).toBe("CAPTUREI…abcdef");
     expect(capture?.href).toBeUndefined();
+    expect(capture?.proof).toBe(true);
+    expect(rows.find((r) => r.label === "PayPal order")?.proof).toBe(true);
     expect(rows.find((r) => r.label === "PayPal order")?.value).toBe("ORDER-1");
     const payout = rows.find((r) => r.label === "Payout");
     expect(payout?.value).toContain("pending reconciliation");
@@ -104,6 +106,7 @@ describe("buildReceiptView — near direct purchase", () => {
     expect(rail).toBe("near");
     const amount = rows.find((r) => r.label === "Amount");
     expect(amount?.value).toBe("4.9948 NEAR (≈ $19.23)");
+    expect(amount?.proof).toBeUndefined();
     // payoutTxHash === txHash → exactly one hash-bearing row
     const hashRows = rows.filter((r) => r.mono && (r.label.includes("NEAR") || r.label.includes("tx")));
     expect(hashRows).toHaveLength(1);
@@ -114,8 +117,12 @@ describe("buildReceiptView — near direct purchase", () => {
     expect(payout?.tone).toBe("success");
     const proof = rows.find((r) => r.label === "Verified on NEAR");
     expect(proof?.href).toBe("https://testnet.nearblocks.io/txns/9xKpQ2AbCdEfGhIjKlMnOpQrStUvWxYz1234567890");
+    expect(proof?.proof).toBe(true);
     expect(rows.find((r) => r.label === "Buyer")?.value).toBe("buyer.near");
+    expect(rows.find((r) => r.label === "Buyer")?.proof).toBe(true);
     expect(verdict).toContain("It's yours.");
+    expect(steps.find((s) => s.id === "payment")?.detail).toBe("View the transfer");
+    expect(steps.find((s) => s.id === "payment")?.tech).toContain("tx 9xKpQ2Ab…567890");
     expect(steps.find((s) => s.id === "payout")?.label).toBe("The curator was paid in the same transfer");
   });
 });
@@ -141,7 +148,8 @@ describe("buildReceiptView — paypal try-on", () => {
     });
     expect(rows.find((r) => r.label === "Amount")?.value).toBe("$0.03 USD");
     expect(rows.find((r) => r.label === "PayPal capture")).toBeTruthy();
-    expect(steps.find((s) => s.id === "render")?.detail).toBe("otari");
+    expect(steps.find((s) => s.id === "render")?.detail).toBeUndefined();
+    expect(steps.find((s) => s.id === "render")?.tech).toBe("otari");
     expect(verdict).toContain("Rendered and paid for.");
   });
 });
@@ -166,6 +174,7 @@ describe("buildReceiptView — celo fallback", () => {
     expect(rows.find((r) => r.label === "Amount")?.value).toBe("42 cUSD");
     const proof = rows.find((r) => r.label === "Verified on Celo");
     expect(proof?.href).toContain("celoscan.io");
+    expect(proof?.proof).toBe(true);
     expect(rows.find((r) => r.label === "Payout")?.value).toContain("0xSplits");
     expect(rows.find((r) => r.label === "Buyer")).toBeUndefined();
   });

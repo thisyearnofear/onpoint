@@ -23,6 +23,7 @@ import { SafeImage } from "./SafeImage";
 import { Busy, ErrorState, Spinner, StagedWait } from "./state";
 import { CANVAS_ITEMS } from "@onpoint/shared-types";
 import type { TryOnSelection } from "../lib/utils/try-on-selection";
+import { isHackTheFashionDemo, HACKTHEFASHION_DEMO_SAMPLES } from "../lib/utils/hackthefashion-demo";
 import {
   trackTryOnGarmentSelected,
   trackVirtualTryOnProviderError,
@@ -126,6 +127,8 @@ interface VirtualTryOnProps {
   initialPersona?: StylistPersona;
   /** Curator slug the persona was picked from (for display). */
   initialCuratorSlug?: string;
+  demoMode?: boolean;
+  demoGarments?: TryOnSelection[];
 }
 
 type SelectableGarment = TryOnSelection & {
@@ -216,20 +219,29 @@ function PersonaDeepLinkBanner({
   );
 }
 
-export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCuratorSlug }: VirtualTryOnProps) {
+export function VirtualTryOn({
+  selectedTryOnItem,
+  initialPersona,
+  initialCuratorSlug,
+  demoMode = false,
+  demoGarments = [],
+}: VirtualTryOnProps) {
   // Core state
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showPersonalitySelection, setShowPersonalitySelection] = useState(false);
   const [selectedPersona, setSelectedPersona] = useState<StylistPersona | null>(null);
   const [critiqueResult, setCritiqueResult] = useState<{ persona: StylistPersona; critique: string } | null>(null);
-  const [showLiveStylist, setShowLiveStylist] = useState(true); // Default to live AR
+  const [showLiveStylist, setShowLiveStylist] = useState(() => !demoMode); // Default to live AR
   const [qualityWarning, setQualityWarning] = useState<string | null>(null);
   const [selectedPhotoData, setSelectedPhotoData] = useState<string | null>(null);
+  const [renderPhotoData, setRenderPhotoData] = useState<string | null>(null);
+  const [tryOnConsent, setTryOnConsent] = useState(false);
   const [selectedGarmentKey, setSelectedGarmentKey] = useState<string | null>(null);
   const [photoPrepStatus, setPhotoPrepStatus] = useState<"idle" | "optimizing">("idle");
   const [selfieMode, setSelfieMode] = useState(false);
   const [bodyProfile, setBodyProfile] = useState<BodyProfile>(DEFAULT_BODY_PROFILE);
+  const effectiveSelfieMode = demoMode ? false : selfieMode;
 
   const { isPremium, loading: premiumLoading } = usePremiumStatus();
   const { preferences } = useUserPreferences();
@@ -255,7 +267,11 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
     const showUploadMode = () => {
       const params = new URLSearchParams(window.location.search);
       const savedMode = window.localStorage.getItem("onpoint-tryon-mode");
-      if (params.get("mode") !== "upload" && savedMode !== "upload") {
+      if (
+        params.get("mode") !== "upload" &&
+        savedMode !== "upload" &&
+        !isHackTheFashionDemo(params.get("demo"))
+      ) {
         return;
       }
       setShowLiveStylist(false);
@@ -315,19 +331,30 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
       })),
     [],
   );
-  const externalGarment = React.useMemo<SelectableGarment | null>(
-    () =>
-      selectedTryOnItem
-        ? {
-            ...selectedTryOnItem,
-            selectionKey: `external:${selectedTryOnItem.id}`,
-          }
-        : null,
-    [selectedTryOnItem],
-  );
+  const externalGarments = React.useMemo<SelectableGarment[]>(() => {
+    const selections = demoMode && demoGarments.length > 0
+      ? demoGarments
+      : selectedTryOnItem
+        ? [selectedTryOnItem]
+        : [];
+    const seen = new Set<string>();
+    return selections
+      .filter((item) => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      })
+      .map((item) => ({
+        ...item,
+        selectionKey: `external:${item.id}`,
+      }));
+  }, [demoMode, demoGarments, selectedTryOnItem]);
   const garmentOptions = React.useMemo(
-    () => (externalGarment ? [externalGarment, ...catalogGarments] : catalogGarments),
-    [catalogGarments, externalGarment],
+    () => {
+      if (demoMode) return externalGarments.length > 0 ? externalGarments : catalogGarments;
+      return externalGarments.length > 0 ? [...externalGarments, ...catalogGarments] : catalogGarments;
+    },
+    [catalogGarments, demoMode, externalGarments],
   );
 
 
@@ -359,8 +386,13 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
   }, [analysis]);
 
   // Handlers
-  const handlePhotoSelect = useCallback(async (file: File, qualityResult: QualityCheckResult) => {
+  const handlePhotoSelect = useCallback(async (
+    file: File,
+    qualityResult: QualityCheckResult,
+    options?: { tryOnConsent: boolean; photoDataOverride?: string },
+  ) => {
     setSelectedPhoto(file);
+    setTryOnConsent(options?.tryOnConsent === true);
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     setPhotoPrepStatus("optimizing");
@@ -368,10 +400,16 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
     try {
       const photoData = await imageFileToDataUrl(file);
       setSelectedPhotoData(photoData);
+      setRenderPhotoData(options?.photoDataOverride || photoData);
+
+      if (demoMode) {
+        setQualityWarning(null);
+        return;
+      }
 
       // Selfie mode: skip full-body quality check and auto-analysis.
       // The body profile comes from user selections, not photo analysis.
-      if (selfieMode) {
+      if (effectiveSelfieMode) {
         setQualityWarning(null);
         return;
       }
@@ -387,7 +425,7 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
     } finally {
       setPhotoPrepStatus("idle");
     }
-  }, [analyzePhoto, preferences, selfieMode]);
+  }, [analyzePhoto, demoMode, effectiveSelfieMode, preferences]);
 
   const handleAnalyzeAnyway = useCallback(async () => {
     if (!selectedPhoto) return;
@@ -541,6 +579,8 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
     setSelectedPhoto(null);
     setPreviewUrl(null);
     setSelectedPhotoData(null);
+    setRenderPhotoData(null);
+    setTryOnConsent(false);
     setShowPersonalitySelection(false);
     setSelectedPersona(null);
     setCritiqueResult(null);
@@ -569,14 +609,16 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
   // Derived state
   const canShowAnalysis = Boolean(analysis && !critiqueResult && !showPersonalitySelection);
   const canShowPersonaSelection = Boolean(analysis && showPersonalitySelection && !critiqueResult);
-  const personDescription = selfieMode
-    ? bodyProfileToDescription(bodyProfile)
-    : [
-        `Body type: ${analysis?.bodyType || "unknown"}`,
-        ...(analysis?.currentLook || []),
-        ...(analysis?.fitRecommendations || []),
-        ...(analysis?.styleAdjustments || []),
-      ].join("\n");
+  const personDescription = demoMode
+    ? "Adult full-body photo supplied for virtual try-on. Preserve the person's face, pose, body shape, skin tone, and proportions while rendering the selected garment."
+    : effectiveSelfieMode
+      ? bodyProfileToDescription(bodyProfile)
+      : [
+          `Body type: ${analysis?.bodyType || "unknown"}`,
+          ...(analysis?.currentLook || []),
+          ...(analysis?.fitRecommendations || []),
+          ...(analysis?.styleAdjustments || []),
+        ].join("\n");
   const selectedGarment =
     garmentOptions.find((item) => item.selectionKey === selectedGarmentKey) || null;
   const isPreparingPhoto = photoPrepStatus === "optimizing";
@@ -612,33 +654,47 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
     if (!selectedGarment) return;
     return enhanceTryOn(
       tryOnItems,
-      selectedPhotoData || undefined,
+      renderPhotoData || undefined,
       personDescription,
       preferences,
-      getAttributionFields(),
+      {
+        ...getAttributionFields(),
+        tryOnConsent,
+      },
     );
   }, [
     enhanceTryOn,
     personDescription,
     preferences,
     selectedGarment,
-    selectedPhotoData,
+    renderPhotoData,
+    tryOnConsent,
     tryOnItems,
   ]);
   const tryOnResult = enhancement?.generatedImage
     ? {
         id: "upload-tryon-result",
         image: enhancement.generatedImage,
-        description: "AI-generated outfit visualization based on your uploaded photo analysis.",
+        description: demoMode
+          ? "Garment visualization rendered on the supplied demo photo."
+          : "AI-generated outfit visualization based on your uploaded photo analysis.",
         stylingTips: enhancement.stylingTips,
         structuredTips: enhancement.structuredTips,
-        providerLabel: getProviderLabel(enhancement),
+        providerLabel:
+          demoMode && enhancement.provider === "clothsy-ai"
+            ? "Clothsy image-conditioned garment render"
+            : getProviderLabel(enhancement),
+        provider: enhancement.provider,
+        latencyMs: enhancement.latencyMs,
+        cached: enhancement.cached,
+        fallbackReason: enhancement.fallbackReason,
       }
     : null;
 
   // In selfie mode, skip analysis — user builds their body profile manually.
   // Show garment picker as soon as a photo is uploaded.
-  const canShowSelfieTryOn = Boolean(selfieMode && selectedPhoto && !tryOnResult && !tryOnLoading && !critiqueResult);
+  const canShowSelfieTryOn = Boolean(effectiveSelfieMode && !demoMode && selectedPhoto && !tryOnResult && !tryOnLoading && !critiqueResult);
+  const canShowDemoTryOn = Boolean(demoMode && selectedPhoto && !tryOnResult && !tryOnLoading && !critiqueResult);
 
   // Digital→physical funnel: fetch similar physical items when try-on
   // is initiated from a digital listing (via ?from=slug&item=listingId).
@@ -697,10 +753,10 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
       errorClass: enhancement.errorClass,
       garmentSource: selectedGarment?.source,
       garmentCategory: selectedGarment?.category,
-      hasPersonImage: Boolean(selectedPhotoData),
+      hasPersonImage: Boolean(renderPhotoData),
       hasGarmentImage: Boolean(selectedGarment?.imageUrl),
     });
-  }, [enhancement, selectedGarment, selectedPhotoData]);
+  }, [enhancement, selectedGarment, renderPhotoData]);
 
   React.useEffect(() => {
     if (!tryOnError) return;
@@ -712,10 +768,10 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
       fallbackReason: "request_failed",
       garmentSource: selectedGarment?.source,
       garmentCategory: selectedGarment?.category,
-      hasPersonImage: Boolean(selectedPhotoData),
+      hasPersonImage: Boolean(renderPhotoData),
       hasGarmentImage: Boolean(selectedGarment?.imageUrl),
     });
-  }, [tryOnError, selectedGarment, selectedPhotoData]);
+  }, [tryOnError, selectedGarment, renderPhotoData]);
 
   return (
     <section className="py-4">
@@ -745,6 +801,7 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
             </div>
           ) : (
             <div className="animate-fade-in max-w-2xl mx-auto space-y-6">
+              {!demoMode && (
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <button
                   type="button"
@@ -775,8 +832,9 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
                   </button>
                 </div>
               </div>
+              )}
                 {/* Selfie mode: show body customizer before/after photo upload */}
-                {selfieMode && (
+                {effectiveSelfieMode && (
                   <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-4">
                     <BodyCustomizer
                       profile={bodyProfile}
@@ -789,7 +847,9 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
                   <PhotoUpload
                     onPhotoSelect={handlePhotoSelect}
                     disabled={loading}
-                    selfieMode={selfieMode}
+                    selfieMode={effectiveSelfieMode}
+                    demoMode={demoMode}
+                    demoSampleSrc={HACKTHEFASHION_DEMO_SAMPLES[0]?.src}
                   />
                 )}
 
@@ -819,10 +879,12 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
                           {analysis
                             ? "Analysis complete"
                             : isPreparingPhoto
-                              ? "Preparing your style scan"
+                              ? "Preparing your photo"
                               : loading
                                 ? "OnPoint is styling your profile"
-                                : "Photo ready"}
+                                : demoMode
+                                  ? "Demo photo ready"
+                                  : "Photo ready"}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {analysis?.bodyType
@@ -831,7 +893,9 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
                               ? "Secure resize in progress."
                               : loading
                                 ? "Reading silhouette, color, and fit cues."
-                                : "Analysis will start automatically."}
+                                : demoMode
+                                  ? "Choose a retail-linked garment and start the live render."
+                                  : "Analysis will start automatically."}
                         </p>
                       </div>
                       {(loading || isPreparingPhoto) && (
@@ -863,7 +927,16 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
                   )}
 
                   {tryOnError && (
-                    <ErrorState message={tryOnError} onDismiss={clearTryOnError} />
+                    <ErrorState
+                      title="Try-on render paused"
+                      message={tryOnError}
+                      onDismiss={clearTryOnError}
+                      onRetry={() => {
+                        clearTryOnError();
+                        void handleGenerateTryOn();
+                      }}
+                      retryLabel="Retry render"
+                    />
                   )}
 
                   {qualityWarning && selectedPhoto && !analysis && (
@@ -927,6 +1000,7 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
                             listingId: selectedTryOnItem?.id,
                           }}
                           payPhotoData={selectedPhotoData}
+                          demoMode={demoMode}
                         />
                       </div>
                     )}
@@ -961,6 +1035,27 @@ export function VirtualTryOn({ selectedTryOnItem, initialPersona, initialCurator
                             />
                           </div>
                         </details>
+                      </div>
+                    )}
+
+                    {canShowDemoTryOn && (
+                      <div className="animate-fade-in">
+                        <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-4 mb-4">
+                          <div className="flex items-center gap-2 text-sm font-bold mb-1">
+                            <Sparkles className="h-4 w-4 text-primary" />
+                            Demo fitting room ready
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            A real retail-linked garment is selected. The render can take 20–30 seconds; the result is visual guidance, not sizing certainty.
+                          </p>
+                        </div>
+                        <GarmentPicker
+                          garmentOptions={garmentOptions}
+                          selectedGarmentKey={selectedGarmentKey}
+                          onSelectGarment={selectGarment}
+                          onGenerateTryOn={handleGenerateTryOn}
+                          tryOnLoading={tryOnLoading}
+                        />
                       </div>
                     )}
 

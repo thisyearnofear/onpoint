@@ -9,6 +9,7 @@ export interface FactRow {
   mono?: boolean;
   /** Semantic tone for the value (amount paid, payout, status). */
   tone?: "success" | "warning" | "info" | "muted";
+  proof?: boolean;
 }
 
 export function shortHash(hash: string): string {

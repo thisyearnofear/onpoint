@@ -73,3 +73,11 @@ Surfaces were consolidated first; states are the second dialect. Every wait, emp
 - Toasts: `components/toast.tsx` (`useToast` inside the root `Toaster`) is the one transient-notification channel — `toast(message, type, { durationMs, action })` accepts ReactNode and an inline action. Rich actionable cards (`AgentSuggestionToast`) and inline undo rows (`UndoToast`) are not toasts — they stay components.
 
 Copy rules: present-progressive labels ("Reading your photo…"), no fake precision ("Step 3/4" that never moves), no apology spam, mixed `...`/`…` is banned — Busy/StagedWait own the punctuation.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

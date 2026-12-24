@@ -606,21 +606,21 @@ export default function PayPage() {
       live: !!paypal,
       title: "PayPal",
       amount: paypal?.amountUsd != null ? `$${paypal.amountUsd}` : null,
-      line: "Card or PayPal balance. You approve in a new tab.",
+      line: "Card or PayPal balance. Sandbox demo — no real charge.",
     },
     {
       id: "near" as PayMethod,
       live: !!quote?.amountNear,
-      title: "NEAR",
+      title: "Crypto — NEAR",
       amount: quote?.amountNear != null ? `${quote.amountNear} NEAR` : null,
-      line: "From a NEAR wallet. Goes straight to the seller.",
+      line: "Use a NEAR wallet. Testnet demo funds — not real money.",
     },
     {
       id: "celo" as PayMethod,
       live: !!celo,
-      title: "cUSD on Celo",
+      title: "Crypto — Celo",
       amount: celo ? `${celo.amountCusd} cUSD` : null,
-      line: "From MiniPay, Valora or any Celo wallet. Live on Celo mainnet — real cents.",
+      line: "Use MiniPay, Valora or another Celo wallet. Live — real cents.",
     },
   ].filter((r) => r.live);
 
@@ -732,7 +732,7 @@ export default function PayPage() {
           {!inVerify && step !== "done" ? (
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Add a photo, pay a few cents for the render, and it develops right here.
-              PayPal runs in sandbox and NEAR on testnet; cUSD on Celo is live and costs real cents.
+              You choose how to pay only after the price is known.
             </p>
           ) : null}
         </div>

@@ -60,6 +60,7 @@ Not for external consumers.
 - [NEAR_HACKATHON.md](./NEAR_HACKATHON.md) — NEAR integration plan and demo steps
 - [BREAK-THE-FEED.md](./BREAK-THE-FEED.md) — Mindcase Break the Feed assessment, contest slice and validation gates
 - [MOOVE_PROGRAM.md](./MOOVE_PROGRAM.md) — Moove Developer Program: integration plan, milestones, open questions
+- [HACKTHEFASHION_GLOBAL_26.md](./HACKTHEFASHION_GLOBAL_26.md) — HackTheFashion Global'26 entry plan: additive Clothsy render path and progressive payment/receipt UX
 
 ## adr/ — decision records
 

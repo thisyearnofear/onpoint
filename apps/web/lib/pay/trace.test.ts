@@ -104,7 +104,7 @@ describe("buildTrace — paypal", () => {
     expect(steps.map((s) => s.id)).toEqual(["offer", "quote", "approval", "render", "fit", "receipt"]);
     const quote = steps[steps.findIndex((s) => s.id === "quote")]!;
     expect(quote.label).toBe("I got the price");
-    expect(quote.detail).toBe("$0.05 · pay with PayPal or cUSD");
+    expect(quote.detail).toBe("$0.05 · pay with PayPal or crypto");
     expect(quote.tech).toContain("HTTP 402");
     expect(quote.tech).toContain("rails: cUSD, PayPal");
     expect(quote.tech).toContain("412 ms");
@@ -165,9 +165,9 @@ describe("buildTrace — celo", () => {
     celo: { amountCusd: 0.03, payTo: "0xABCDEF1234567890abcdef1234567890ABCDEF12", chainId: 42220 },
   };
 
-  it("three rails join as 'PayPal, NEAR or cUSD'", () => {
+  it("multiple rails collapse to PayPal or crypto in the plain line", () => {
     const { steps } = buildTrace({ listing: LISTING, quote: CELO_QUOTE, phase: "awaiting" });
-    expect(steps[1]?.detail).toBe("$0.03 · pay with PayPal, NEAR or cUSD");
+    expect(steps[1]?.detail).toBe("$0.03 · pay with PayPal or crypto");
   });
 
   it("awaiting celo: wallet detail + amount/address in tech", () => {
@@ -237,16 +237,16 @@ describe("buildTrace — omissions", () => {
     expect(buildTrace(f2).steps[1]?.tech).toContain("412 ms");
   });
 
-  it("quote detail names only the payable rails; unknown rails stay in tech", () => {
+  it("quote detail uses plain payment language; exact rails stay in tech", () => {
     const f = doneFacts({ quote: { rails: ["celo_cusd", "magic_rail"], ms: 10, priceUsd: 0.03 } });
     const { steps } = buildTrace(f);
-    expect(steps[1]?.detail).toBe("$0.03 · pay with cUSD");
+    expect(steps[1]?.detail).toBe("$0.03 · pay with crypto");
     expect(steps[1]?.tech).toContain("cUSD, magic_rail");
     const both = doneFacts({ quote: { rails: ["paypal", "near"], ms: 10, priceUsd: 0.03 } });
-    expect(buildTrace(both).steps[1]?.detail).toBe("$0.03 · pay with PayPal or NEAR");
+    expect(buildTrace(both).steps[1]?.detail).toBe("$0.03 · pay with PayPal or crypto");
     // Order is fixed PayPal, NEAR, cUSD regardless of the API's rail order.
     const reversed = doneFacts({ quote: { rails: ["celo_cusd", "near", "paypal"], ms: 10, priceUsd: 0.03 } });
-    expect(buildTrace(reversed).steps[1]?.detail).toBe("$0.03 · pay with PayPal, NEAR or cUSD");
+    expect(buildTrace(reversed).steps[1]?.detail).toBe("$0.03 · pay with PayPal or crypto");
   });
 
   it("quote detail degrades gracefully without a price", () => {

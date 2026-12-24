@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "purpose": "Fixed HackTheFashion Global'26 evaluation set for the OnPoint consumer fitting-room path. Cases are deliberately small, consented, reproducible, and credit-aware.",
+  "personDescription": "Adult full-body photo supplied for virtual try-on. Preserve the person's face, pose, body shape, skin tone, and proportions while rendering the selected garment.",
+  "samples": {
+    "model-1": {
+      "label": "Demo model 1",
+      "url": "https://onpoint.trustfall.xyz/assets/1Model.png",
+      "consentBasis": "Supplied evaluation asset; adult demo photo; evaluation use only"
+    },
+    "model-2": {
+      "label": "Demo model 2",
+      "url": "https://onpoint.trustfall.xyz/assets/2Model.png",
+      "consentBasis": "Supplied evaluation asset; adult demo photo; evaluation use only"
+    },
+    "model-3": {
+      "label": "Demo model 3",
+      "url": "https://onpoint.trustfall.xyz/assets/3Model.png",
+      "consentBasis": "Supplied evaluation asset; adult demo photo; evaluation use only"
+    }
+  },
+  "garments": {
+    "shirt": {
+      "curatorSlug": "channel3",
+      "listingId": "a5a3c4cc-d672-42df-99c2-b4eb774f4bbb",
+      "title": "Boden — Double Cloth Shirt",
+      "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/a5a3c4cc-d672-42df-99c2-b4eb774f4bbb.webp",
+      "retailDomain": "us.boden.com",
+      "category": "shirts-2",
+      "rubricFocus": "baseline upper-body garment placement and sleeve boundaries",
+      "brand": "Boden"
+    },
+    "jersey": {
+      "curatorSlug": "channel3",
+      "listingId": "c114d46c-b4f6-466f-bcfc-45b49d88a656",
+      "title": "Picture — Everywhere Football Jersey",
+      "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/c114d46c-b4f6-466f-bcfc-45b49d88a656.webp",
+      "retailDomain": "picture-organic-clothing.com",
+      "category": "soccer-uniforms",
+      "rubricFocus": "pattern preservation and graphic distortion",
+      "brand": "Picture"
+    },
+    "dress": {
+      "curatorSlug": "channel3",
+      "listingId": "60e4f7dd-bdba-4c0a-98d6-713c4fef0cb2",
+      "title": "Akris — abstract-print silk dress",
+      "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/60e4f7dd-bdba-4c0a-98d6-713c4fef0cb2.webp",
+      "retailDomain": "farfetch.com",
+      "category": "dresses",
+      "rubricFocus": "full-length garment extent, drape, and print continuity",
+      "brand": "Akris"
+    },
+    "hoodie": {
+      "curatorSlug": "channel3",
+      "listingId": "9bacc700-4332-4f7f-be50-a210a7690284",
+      "title": "Katin — Katin Peaks II Hood",
+      "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/9bacc700-4332-4f7f-be50-a210a7690284.webp",
+      "retailDomain": "hansensurf.com",
+      "category": "hoodies-3",
+      "rubricFocus": "dark garment detail, hood placement, and sleeve volume",
+      "brand": "Katin"
+    },
+    "jacket": {
+      "curatorSlug": "channel3",
+      "listingId": "42811725-4f25-4be3-af97-398cb32d7f88",
+      "title": "Marine Layer — Glenn Wax Canvas Bomber",
+      "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/42811725-4f25-4be3-af97-398cb32d7f88.webp",
+      "retailDomain": "marinelayer.com",
+      "category": "bomber-jackets-2",
+      "rubricFocus": "outerwear layering over the original outfit",
+      "brand": "Marine Layer"
+    }
+  },
+  "cases": [
+    {
+      "key": "model1-shirt",
+      "sample": "model-1",
+      "garment": "shirt",
+      "purpose": "baseline clean upper-body render"
+    },
+    {
+      "key": "model1-jacket",
+      "sample": "model-1",
+      "garment": "jacket",
+      "purpose": "outerwear layering and shoulder placement"
+    },
+    {
+      "key": "model2-jersey",
+      "sample": "model-2",
+      "garment": "jersey",
+      "purpose": "patterned garment fidelity"
+    },
+    {
+      "key": "model2-dress",
+      "sample": "model-2",
+      "garment": "dress",
+      "purpose": "full-length garment extent and drape"
+    },
+    {
+      "key": "model3-hoodie",
+      "sample": "model-3",
+      "garment": "hoodie",
+      "purpose": "dark garment detail and hood shape"
+    },
+    {
+      "key": "model3-shirt",
+      "sample": "model-3",
+      "garment": "shirt",
+      "purpose": "cross-person consistency on the baseline garment"
+    }
+  ],
+  "visualRubric": {
+    "garmentIdentity": "0 = wrong garment, 1 = garment family/color partially preserved, 2 = clearly the requested garment including key visual details",
+    "placement": "0 = missing or badly misplaced, 1 = plausible but visible boundary/alignment errors, 2 = plausible neckline, shoulders, sleeves, and garment extent",
+    "personPreservation": "0 = identity/pose materially changed, 1 = minor body or face drift, 2 = face, pose, body shape, skin tone, and proportions preserved",
+    "artifacting": "0 = severe artifacts make result unusable, 1 = noticeable artifacts but interpretable, 2 = clean or minor artifacts only",
+    "commerceUsefulness": "0 = misleading, 1 = useful only as a loose vibe, 2 = useful visual guidance when paired with the sizing limitation"
+  }
+}

@@ -10,6 +10,7 @@ import { MoreRail } from "../../../components/surface/MoreRail";
 import { SourceBadge } from "../../../components/surface/SourceBadge";
 import { ShareArtifact } from "../../../components/ShareArtifact";
 import { AgentTrace } from "../../../components/pay/AgentTrace";
+import { ProofDetails } from "../../../components/pay/ProofDetails";
 import { getApiBase } from "../../../lib/utils/api-base";
 import { loadPolaroid } from "../../../lib/pay/polaroid";
 import { buildReceiptView, railFromReceipt, sourceKind } from "../../../lib/pay/rails";
@@ -135,6 +136,8 @@ export default async function ReceiptPage({
   const polaroid = paymentId ? await loadPolaroid(paymentId) : null;
 
   const view = buildReceiptView(receipt, curator?.name ?? undefined);
+  const coreRows = view.rows.filter((row) => !row.proof);
+  const proofRows = view.rows.filter((row) => row.proof);
   // Purchase shots try the cutout first but cutouts can be dead R2 keys —
   // SafeImage falls through to the photo, and the frame drops entirely if
   // every candidate fails.
@@ -273,7 +276,8 @@ export default async function ReceiptPage({
       </div>
 
       <div className="mt-6">
-        <FactList rows={view.rows} />
+        {coreRows.length > 0 ? <FactList rows={coreRows} /> : null}
+        <ProofDetails rows={proofRows} />
       </div>
 
       <div className="mt-6">

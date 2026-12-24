@@ -487,11 +487,12 @@ export const useAIVirtualTryOnEnhancement = () => {
     fallbackReason?: string | null;
     latencyMs?: number;
     errorClass?: string | null;
+    cached?: boolean;
   } | null>(null);
   const aiClient = useAIClient();
 
   const enhanceTryOn = React.useCallback(
-    async (outfitItems: Array<{ name: string, description: string, imageUrl?: string }>, photoData?: string, personDescription?: string, stylePreferences?: any, attribution?: { shareId?: string; lookSlug?: string }): Promise<boolean> => {
+    async (outfitItems: Array<{ name: string, description: string, imageUrl?: string }>, photoData?: string, personDescription?: string, stylePreferences?: any, attribution?: { shareId?: string; lookSlug?: string; tryOnConsent?: boolean }): Promise<boolean> => {
       setLoading(true);
       setError(null);
 
@@ -506,6 +507,7 @@ export const useAIVirtualTryOnEnhancement = () => {
               items: outfitItems,
               photoData: photoData,
               personDescription: personDescription,
+              tryOnConsent: attribution?.tryOnConsent === true,
               // Optional look-share attribution for growth-loop analytics
               ...(attribution?.shareId && attribution?.lookSlug
                 ? { shareId: attribution.shareId, lookSlug: attribution.lookSlug }
@@ -537,6 +539,7 @@ export const useAIVirtualTryOnEnhancement = () => {
           fallbackReason: result.fallbackReason,
           latencyMs: result.latencyMs,
           errorClass: result.errorClass,
+          cached: result.cached === true,
         });
 
         return true;

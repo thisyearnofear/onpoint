@@ -145,4 +145,43 @@ describe("TryOnResult next-loop row", () => {
     expect(screen.queryByRole("link", { name: /Get it/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Challenge a friend/ })).toBeNull();
   });
+
+
+  it("labels a cached Clothsy demo result with provider and measured latency", () => {
+    render(
+      <TryOnResult
+        result={{
+          ...RESULT,
+          provider: "clothsy-ai",
+          providerLabel: "Image-conditioned try-on",
+          latencyMs: 23_456,
+          cached: true,
+        }}
+        demoMode
+        sourceListing={{ curatorSlug: "channel3", listingId: "l1" }}
+      />,
+    );
+
+    expect(screen.getByText(/Cached result served/)).toBeTruthy();
+    expect(screen.getByText(/Provider: clothsy-ai/)).toBeTruthy();
+    expect(screen.getByText(/Original live round trip: 23\.5s/)).toBeTruthy();
+    expect(screen.queryByText(/AI Similar-Look Preview/)).toBeNull();
+  });
+
+  it("labels a live demo render as live rather than cached", () => {
+    render(
+      <TryOnResult
+        result={{
+          ...RESULT,
+          provider: "clothsy-ai",
+          latencyMs: 21_000,
+          cached: false,
+        }}
+        demoMode
+      />,
+    );
+
+    expect(screen.getByText(/Live render completed/)).toBeTruthy();
+    expect(screen.queryByText(/Cached result served/)).toBeNull();
+  });
 });

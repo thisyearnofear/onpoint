@@ -13,7 +13,8 @@
     "check:db-runtime": "node scripts/check-db-runtime.mjs",
     "check:live-db-schema": "node scripts/check-live-db-schema.mjs",
     "deploy:api": "bash scripts/deploy-api.sh",
-    "report:runway-tiktok": "node scripts/runway-tiktok-report.mjs"
+    "report:runway-tiktok": "node scripts/runway-tiktok-report.mjs",
+    "eval:clothsy": "node scripts/clothsy-eval.mjs"
   },
   "devDependencies": {
     "@types/minimatch": "3.0.5",

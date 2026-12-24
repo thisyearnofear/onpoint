@@ -6,12 +6,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/card";
 import { Camera, Upload, User, Sun, Eye, CheckCircle, AlertTriangle, XCircle, Sparkles } from "lucide-react";
 import { Spinner } from "../state";
 import { usePhotoQualityCheck } from "./usePhotoQualityCheck";
+import { demoPhotoDataOverride } from "../../lib/utils/hackthefashion-demo";
 import type { QualityCheck, QualityCheckResult } from "./usePhotoQualityCheck";
 
 interface PhotoUploadProps {
-  onPhotoSelect: (file: File, qualityResult: QualityCheckResult) => void;
+  onPhotoSelect: (
+    file: File,
+    qualityResult: QualityCheckResult,
+    options?: { tryOnConsent: boolean; photoDataOverride?: string },
+  ) => void;
   disabled?: boolean;
   selfieMode?: boolean;
+  demoMode?: boolean;
+  demoSampleSrc?: string;
 }
 
 function CheckIcon({ status }: { status: QualityCheck["status"] }) {
@@ -26,17 +33,27 @@ const SAMPLE_PHOTOS = [
   { src: "/assets/3Model.png", label: "Model 3" },
 ];
 
-export function PhotoUpload({ onPhotoSelect, disabled, selfieMode = false }: PhotoUploadProps) {
+export function PhotoUpload({
+  onPhotoSelect,
+  disabled,
+  selfieMode = false,
+  demoMode = false,
+  demoSampleSrc,
+}: PhotoUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoStartedDemoRef = useRef(false);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
+  const [tryOnConsent, setTryOnConsent] = useState(false);
   const { result: qualityResult, checking: qualityChecking, checkPhoto, reset: _reset } = usePhotoQualityCheck();
+  const uploadBlocked = disabled || !tryOnConsent;
 
   const handleFile = useCallback(
-    async (file: File) => {
+    async (file: File, options?: { photoDataOverride?: string }) => {
+      if (!tryOnConsent) return;
       const qualityResult = await checkPhoto(file);
-      onPhotoSelect(file, qualityResult);
+      onPhotoSelect(file, qualityResult, { tryOnConsent, ...options });
     },
-    [onPhotoSelect, checkPhoto],
+    [onPhotoSelect, checkPhoto, tryOnConsent],
   );
 
   const handleDrop = useCallback(
@@ -62,21 +79,30 @@ export function PhotoUpload({ onPhotoSelect, disabled, selfieMode = false }: Pho
 
   const handleSamplePhoto = useCallback(
     async (sampleUrl: string) => {
-      if (disabled) return;
+      if (disabled || !tryOnConsent) return;
       setLoadingSample(sampleUrl);
       try {
         const response = await fetch(sampleUrl);
         const blob = await response.blob();
         const file = new File([blob], "sample.jpg", { type: blob.type || "image/jpeg" });
-        await handleFile(file);
+        const photoDataOverride = demoMode
+          ? demoPhotoDataOverride(sampleUrl, window.location.origin)
+          : undefined;
+        await handleFile(file, { photoDataOverride });
       } catch {
         // silent — user can still upload manually
       } finally {
         setLoadingSample(null);
       }
     },
-    [disabled, handleFile],
+    [disabled, demoMode, handleFile, tryOnConsent],
   );
+
+  React.useEffect(() => {
+    if (!demoMode || !tryOnConsent || autoStartedDemoRef.current) return;
+    autoStartedDemoRef.current = true;
+    void handleSamplePhoto(demoSampleSrc || SAMPLE_PHOTOS[0]?.src || "/assets/1Model.png");
+  }, [demoMode, demoSampleSrc, handleSamplePhoto, tryOnConsent]);
 
   return (
     <Card>
@@ -90,34 +116,54 @@ export function PhotoUpload({ onPhotoSelect, disabled, selfieMode = false }: Pho
         <p className="text-muted-foreground text-center">
           {selfieMode
             ? "Just your face — we'll build the body from your selections above"
-            : "Use an existing photo for AI analysis"}
+            : demoMode
+              ? "Confirm consent and the supplied demo photo loads automatically — or upload your own adult photo"
+              : "Use an existing photo for AI analysis"}
         </p>
       </CardHeader>
       <CardContent>
+        <label className="mb-3 flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-left text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={tryOnConsent}
+            disabled={disabled}
+            onChange={(event) => setTryOnConsent(event.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-primary"
+          />
+          <span>
+            <span className="block font-medium text-foreground">Adult photo consent</span>
+            {demoMode
+              ? "I confirm any photo I upload shows an adult who agreed to this try-on, and that I have the rights to use it. Supplied demo photos are for evaluation only."
+              : "I confirm the person in this photo is an adult who agreed to this try-on, and I have the rights to use the photo."}
+          </span>
+        </label>
         <div
-          className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${disabled
+          className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${uploadBlocked
             ? "border-muted opacity-50"
             : "border-muted-foreground/20 hover:border-primary/30"
             }`}
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
-          onClick={() => !disabled && fileInputRef.current?.click()}
+          onClick={() => !uploadBlocked && fileInputRef.current?.click()}
         >
           <Camera className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <p className="text-sm text-muted-foreground mb-4">
             Drag & drop your photo here or click to browse
           </p>
-          <Button variant="outline" disabled={disabled}>
+          <Button variant="outline" disabled={uploadBlocked}>
             <Upload className="h-4 w-4 mr-2" />
             Select Photo
           </Button>
+          {!tryOnConsent && (
+            <p className="mt-3 text-xs text-muted-foreground">Confirm consent above to enable photo upload.</p>
+          )}
           <input
             ref={fileInputRef}
             type="file"
             accept="image/*"
             onChange={handleFileSelect}
             className="hidden"
-            disabled={disabled}
+            disabled={uploadBlocked}
           />
         </div>
 
@@ -126,14 +172,14 @@ export function PhotoUpload({ onPhotoSelect, disabled, selfieMode = false }: Pho
           <div className="mt-4">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span>No photo? Try a sample:</span>
+              <span>{demoMode ? "Supplied demo photos:" : "No photo? Try a sample:"}</span>
             </div>
             <div className="flex gap-2">
               {SAMPLE_PHOTOS.map((sample) => (
                 <button
                   key={sample.src}
                   type="button"
-                  disabled={disabled || loadingSample !== null}
+                  disabled={uploadBlocked || loadingSample !== null}
                   onClick={() => handleSamplePhoto(sample.src)}
                   className="group relative h-16 w-16 overflow-hidden rounded-lg border border-border transition-all hover:border-primary/40 hover:ring-2 hover:ring-primary/20 disabled:opacity-50"
                 >

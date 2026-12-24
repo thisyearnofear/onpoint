@@ -51,6 +51,7 @@ export interface FactRowData {
   href?: string;
   mono?: boolean;
   tone?: "success" | "warning" | "info" | "muted";
+  proof?: boolean;
 }
 
 interface ReceiptMetadata {
@@ -171,9 +172,9 @@ export function buildReceiptView(
 
   if (txHash) {
     if (rail === "paypal") {
-      rows.push({ label: "PayPal capture", value: shortHash(txHash), mono: true });
+      rows.push({ label: "PayPal capture", value: shortHash(txHash), mono: true, proof: true });
       if (meta.paypal?.orderId) {
-        rows.push({ label: "PayPal order", value: meta.paypal.orderId, mono: true });
+        rows.push({ label: "PayPal order", value: meta.paypal.orderId, mono: true, proof: true });
       }
     } else if (rail === "near") {
       const sub = meta.near?.network === "mainnet" ? "" : "testnet.";
@@ -182,6 +183,7 @@ export function buildReceiptView(
         value: shortHash(txHash),
         href: `https://${sub}nearblocks.io/txns/${txHash}`,
         mono: true,
+        proof: true,
       });
     } else {
       rows.push({
@@ -189,12 +191,13 @@ export function buildReceiptView(
         value: shortHash(txHash),
         href: `https://celoscan.io/tx/${txHash}`,
         mono: true,
+        proof: true,
       });
     }
   }
 
   if (meta.payoutTxHash && meta.payoutTxHash !== txHash) {
-    rows.push({ label: "Curator payout tx", value: shortHash(meta.payoutTxHash), mono: true });
+    rows.push({ label: "Curator payout tx", value: shortHash(meta.payoutTxHash), mono: true, proof: true });
   }
 
   const buyer = meta.buyerAddress ?? meta.payerAddress;
@@ -203,11 +206,12 @@ export function buildReceiptView(
       label: "Buyer",
       value: rail === "near" && buyer.length <= 28 ? buyer : shortHash(buyer),
       mono: true,
+      proof: true,
     });
   }
 
   if (receipt.signature && receipt.agentId != null) {
-    rows.push({ label: "Signed by", value: `agent #${receipt.agentId}` });
+    rows.push({ label: "Signed by", value: `agent #${receipt.agentId}`, proof: true });
   }
 
   const steps: TraceStep[] = [];
@@ -225,7 +229,7 @@ export function buildReceiptView(
       steps.push({
         id: "payment",
         label: "PayPal captured it",
-        detail: hashDetail ? `capture ${hashDetail}` : undefined,
+        tech: hashDetail ? `capture ${hashDetail}` : undefined,
         state: "done",
       });
     } else if (rail === "near") {
@@ -233,29 +237,31 @@ export function buildReceiptView(
       steps.push({
         id: "payment",
         label: "I found the payment on NEAR",
-        detail: hashDetail ? `tx ${hashDetail}` : undefined,
+        detail: "View the transfer",
         href: `https://${sub}nearblocks.io/txns/${txHash}`,
+        tech: hashDetail ? `tx ${hashDetail}` : undefined,
         state: "done",
       });
     } else {
       steps.push({
         id: "payment",
         label: "I verified the payment on Celo",
-        detail: hashDetail ? `tx ${hashDetail}` : undefined,
+        detail: "View the transfer",
         href: `https://celoscan.io/tx/${txHash}`,
+        tech: hashDetail ? `tx ${hashDetail}` : undefined,
         state: "done",
       });
     }
   }
   if (isTryOn && meta.renderProvider) {
-    steps.push({ id: "render", label: "I rendered the try-on", detail: meta.renderProvider, state: "done" });
+    steps.push({ id: "render", label: "I rendered the try-on", tech: meta.renderProvider, state: "done" });
   }
   if (isPurchase) {
     if (meta.orderId) {
       steps.push({
         id: "order",
         label: "I recorded the order",
-        detail: `order ${meta.orderId.slice(0, 8)}`,
+        tech: `order ${meta.orderId}`,
         state: "done",
       });
     }
@@ -263,14 +269,14 @@ export function buildReceiptView(
       steps.push({
         id: "payout",
         label: "The curator was paid in the same transfer",
-        detail: meta.near?.payTo,
+        tech: meta.near?.payTo,
         state: "done",
       });
     } else if (rail === "paypal") {
       steps.push({
         id: "payout",
         label: "I logged the curator's payout as pending",
-        detail: meta.curatorPayout,
+        tech: meta.curatorPayout,
         state: "done",
       });
     }
@@ -279,7 +285,8 @@ export function buildReceiptView(
     steps.push({
       id: "signed",
       label: "I signed this receipt",
-      detail: `agent #${receipt.agentId} · ${shortHash(receipt.signature)}`,
+      detail: `agent #${receipt.agentId}`,
+      tech: shortHash(receipt.signature),
       state: "done",
     });
   }

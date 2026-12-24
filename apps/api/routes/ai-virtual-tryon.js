@@ -13,7 +13,9 @@ const crypto = require('crypto');
 const logger = require('../lib/logger');
 const { logFunnelEvent } = require('../lib/funnel');
 const { hashVisitor, sanitizeShareId, sanitizeLookSlug } = require('../lib/share-attribution');
+const { cacheGet, cacheSet } = require('../lib/cache');
 const youcamVto = require('../lib/youcam-vto');
+const clothsyTryon = require('../lib/clothsy-tryon');
 const sandbase = require('../lib/sandbase');
 const { runGeminiTryOn } = require('../lib/gemini-tryon');
 
@@ -34,6 +36,36 @@ function photoFingerprint(photoData) {
   const front = photoData.slice(0, 1024);
   const back = photoData.length > 1024 ? photoData.slice(-1024) : '';
   return crypto.createHash('sha256').update(`${photoData.length}|${front}|${back}`).digest('hex');
+}
+
+const FREE_RENDER_CACHE_TTL_MS = 30 * 60 * 1000;
+
+function freeRenderProviderChain() {
+  return [
+    clothsyTryon.isConfigured() ? 'clothsy' : '',
+    process.env.NEON_AI_BASE_URL && process.env.NEON_AI_API_KEY ? 'neon' : '',
+    'venice',
+  ].filter(Boolean).join('+');
+}
+
+function freeRenderCacheKey(data) {
+  const hash = crypto.createHash('sha256');
+  const items = Array.isArray(data?.items)
+    ? data.items.map((item) => ({
+        name: item?.name || '',
+        description: item?.description || '',
+        imageUrl: item?.imageUrl || item?.productSrc || item?.cover || '',
+      }))
+    : [];
+  hash.update(JSON.stringify({
+    v: 1,
+    chain: freeRenderProviderChain(),
+    photoData: data?.photoData || '',
+    personDescription: data?.personDescription || '',
+    tryOnConsent: data?.tryOnConsent === true,
+    items,
+  }));
+  return `tryon:web-render:${hash.digest('hex').slice(0, 48)}`;
 }
 
 async function getCachedAnalysis(fingerprint, type) {
@@ -902,7 +934,81 @@ async function buildGeneratedOutfitImageResponse({ data, provider, tier = 'paid'
       });
     }
   }
-  // Free tier: skip Replicate entirely, go straight to Venice SD35
+  // Free/consumer tier: Clothsy is the additive image-conditioned provider.
+  // It only runs when the shopper explicitly confirmed adult-photo consent;
+  // otherwise we preserve the existing non-conditioned Venice/Neon path rather
+  // than sending the photo to a garment try-on provider without consent.
+  const useClothsyFirst = tier === 'free';
+  if (useClothsyFirst && clothsyTryon.isConfigured()) {
+    if (!humanImage || !garmentImage) {
+      fallbackReason = 'missing_conditioning_input';
+    } else if (data?.tryOnConsent !== true) {
+      fallbackReason = 'clothsy_consent_required';
+    } else {
+      try {
+        const clothsy = await clothsyTryon.tryOn({
+          personImage: humanImage,
+          garmentImage,
+          title: data?.items?.[0]?.name || outfitDescription || 'fashion garment',
+          consent: true,
+        });
+
+        let structuredTips = [];
+        let stylingTips = [
+          'Compare the rendered garment against your original pose to judge proportion and fit.',
+          'Check the shoulder and waist alignment first; those areas reveal the most about fit.',
+          'Use the generated image as direction, then verify fabric and sizing on the product page.',
+        ];
+
+        if (personDescription) {
+          const tipsResponse = await generateText({
+            prompt: `Styling tips for this image-conditioned virtual try-on: ${personDescription} wearing ${outfitDescription}. Return JSON: [{"text": "...", "action": {...}}]`,
+            provider,
+            geminiModel: 'gemini-3.1-flash-lite-preview',
+            openaiModel: 'gpt-4o',
+          });
+          const parsed = extractStructuredStylingTips(tipsResponse.text || '');
+          stylingTips = parsed.textTips;
+          structuredTips = parsed.structuredTips;
+        }
+
+        const result = {
+          generatedImage: clothsy.renderUrl,
+          enhancedOutfit: (data && data.items) || [],
+          stylingTips,
+          structuredTips,
+          provider: 'clothsy-ai',
+          imageConditioned: true,
+          fallbackReason: null,
+          latencyMs: Date.now() - startedAt,
+          errorClass: null,
+          clothsyTryonId: clothsy.tryonId,
+        };
+        logger.info('Virtual try-on provider outcome', {
+          component: 'virtual-tryon',
+          action: 'generate-outfit-image',
+          provider: result.provider,
+          imageConditioned: result.imageConditioned,
+          fallbackReason: result.fallbackReason,
+          latencyMs: result.latencyMs,
+          errorClass: result.errorClass,
+        });
+        return result;
+      } catch (error) {
+        fallbackReason = 'clothsy_unavailable';
+        errorClass = error?.name || 'ClothsyTryOnError';
+        logger.warn('Clothsy try-on failed, falling back to the existing render path', {
+          component: 'virtual-tryon',
+          error: error.message,
+          errorClass,
+          clothsyErrorCode: error?.code || null,
+          clothsyTryonId: error?.context?.tryonId || null,
+        });
+      }
+    }
+  }
+
+  // Free tier without Clothsy keeps the historical Venice-first posture.
   if (!useReplicateFirst && !fallbackReason) {
     fallbackReason = 'free_tier_venice_first';
   }
@@ -1240,13 +1346,38 @@ Be SPECIFIC. Reference what you see in the photo. Give actionable, personalized 
       }
     }
 
-    // -- generate-outfit-image (Venice SD35 for free web, Replicate for paid agent) --
+    // -- generate-outfit-image (Clothsy first when configured/consented; existing Neon/Venice path preserved) --
     if (type === 'generate-outfit-image') {
+      const renderCacheKey = freeRenderCacheKey(data);
+      const cachedRender = await cacheGet(renderCacheKey);
+      if (cachedRender?.generatedImage) {
+        logFunnelEvent(null, {
+          eventType: 'tryon_complete',
+          source: 'web',
+          tier: 'free',
+          curatorSlug: data?.curatorSlug || null,
+          listingId: data?.listingId || null,
+          provider: cachedRender.provider || 'cache',
+          visitorHash: hashVisitor(req.ip, req.headers['user-agent']),
+          metadata: {
+            imageConditioned: cachedRender.imageConditioned,
+            cached: true,
+            shareId: sanitizeShareId(data?.shareId),
+            lookSlug: sanitizeLookSlug(data?.lookSlug),
+          },
+          clientIp: req.ip,
+        });
+        return res.json({ ...cachedRender, type, cached: true });
+      }
+
       const result = await buildGeneratedOutfitImageResponse({
         data,
         provider,
         tier: 'free',
       });
+      if (result?.generatedImage) {
+        await cacheSet(renderCacheKey, result, FREE_RENDER_CACHE_TTL_MS);
+      }
       // Log funnel event: tryon_complete (free, web)
       logFunnelEvent(null, {
         eventType: 'tryon_complete',
@@ -1312,6 +1443,7 @@ module.exports.engine = {
   runReplicatePrediction,
   IDM_VTON_VERSION,
   youcamVto,
+  clothsyTryon,
 };
 module.exports.__test = {
   parseJsonObject,
@@ -1319,4 +1451,5 @@ module.exports.__test = {
   parseBodyAnalysisResponse,
   parseVirtualTryOnResponse,
   buildGeneratedOutfitImageResponse,
+  freeRenderCacheKey,
 };

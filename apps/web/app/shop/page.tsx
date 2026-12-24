@@ -151,7 +151,7 @@ export default function ShopPage() {
                 )}
                 <div className="flex items-center gap-3">
                   <div className="text-xs text-muted-foreground">
-                    💳 Agent wallet ready • $5-$5K spend limits
+                    Live-store picks open at the merchant checkout — nothing is bought here.
                   </div>
                   <button
                     onClick={() => {

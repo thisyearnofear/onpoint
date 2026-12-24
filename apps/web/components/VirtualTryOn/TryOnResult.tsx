@@ -59,6 +59,10 @@ interface TryOnResultProps {
         stylingTips?: string[];
         structuredTips?: StructuredTip[];
         providerLabel?: string;
+        provider?: string;
+        latencyMs?: number;
+        cached?: boolean;
+        fallbackReason?: string | null;
         timestamp?: number;
       }
     | string; // Keep backward compatibility
@@ -75,6 +79,7 @@ interface TryOnResultProps {
   sourceListing?: { curatorSlug?: string | null; listingId?: string | null } | null;
   /** Data-URL of the user's photo, handed to /pay so the paid render skips re-upload. */
   payPhotoData?: string | null;
+  demoMode?: boolean;
 }
 
 // Utility function to parse simple markdown bold text
@@ -109,6 +114,27 @@ const TRY_ON_WAIT_LINES = [
   "If this runs long, you can retry or pick a different garment.",
 ];
 
+const DEMO_TRY_ON_STAGES = [
+  { at: 0, label: "Preparing inputs", detail: "Photo and garment locked", icon: Shirt },
+  { at: 5, label: "Rendering garment", detail: "Fabric simulation in progress", icon: Wand2 },
+  { at: 16, label: "Fit fidelity pass", detail: "Checking placement and proportion", icon: Scan },
+  { at: 26, label: "Finishing render", detail: "Preparing the result", icon: Sparkles },
+];
+
+const DEMO_TRY_ON_WAIT_LINES = [
+  "Live garment renders often take 20–30 seconds. The elapsed timer is real.",
+  "The result is visual guidance, not sizing certainty — verify fabric and size before buying.",
+  "If the render fails, retrying is safe. You can also choose another garment.",
+  "When the result lands, the evidence line says whether it was live or cached.",
+];
+
+const IMAGE_CONDITIONED_PROVIDERS = new Set([
+  "clothsy-ai",
+  "gemini-image",
+  "replicate-idm-vton",
+  "youcam-cloth-v4",
+]);
+
 // The signature edge (ADR 0029): when a render replaces the wait, it arrives
 // along a torn-magazine contour — never a straight wipe. Two clip-paths with
 // identical vertex counts so framer-motion can tween the leading edge.
@@ -127,6 +153,7 @@ export function TryOnResult({
   similarPhysicalItems,
   sourceListing,
   payPhotoData,
+  demoMode = false,
 }: TryOnResultProps) {
   const [saved, setSaved] = useState(false);
   const [sending, setSending] = useState(false);
@@ -151,12 +178,16 @@ export function TryOnResult({
 
   // Handle both string and object formats
   const resultData = typeof result === "string" ? { image: result } : result;
-  const { image, description, stylingTips, structuredTips, providerLabel } = resultData as {
+  const { image, description, stylingTips, structuredTips, providerLabel, provider, latencyMs, cached, fallbackReason } = resultData as {
     image: string;
     description?: string;
     stylingTips?: string[];
     structuredTips?: StructuredTip[];
     providerLabel?: string;
+    provider?: string;
+    latencyMs?: number;
+    cached?: boolean;
+    fallbackReason?: string | null;
   };
   const imageSrc = image
     ? image.startsWith("data:") || image.startsWith("http")
@@ -165,8 +196,12 @@ export function TryOnResult({
     : "";
   const isApproximation = !loading && Boolean(imageSrc) && !(
     providerLabel?.toLowerCase().includes("image-conditioned") ||
-    providerLabel?.toLowerCase().includes("actual garment")
+    providerLabel?.toLowerCase().includes("actual garment") ||
+    (provider ? IMAGE_CONDITIONED_PROVIDERS.has(provider) : false)
   );
+  const latencySeconds = typeof latencyMs === "number" && Number.isFinite(latencyMs)
+    ? (latencyMs / 1000).toFixed(1)
+    : null;
 
   // Merge structured tips into a lookup for fast access when rendering plain tips
   const structuredByTip = React.useMemo(() => {
@@ -278,9 +313,9 @@ export function TryOnResult({
               <StagedWait
                 bare
                 title="Rendering your try-on"
-                stages={TRY_ON_STAGES}
-                lines={TRY_ON_WAIT_LINES}
-                tauSeconds={50}
+                stages={demoMode ? DEMO_TRY_ON_STAGES : TRY_ON_STAGES}
+                lines={demoMode ? DEMO_TRY_ON_WAIT_LINES : TRY_ON_WAIT_LINES}
+                tauSeconds={demoMode ? 24 : 50}
               />
             ) : image ? (
               <motion.div
@@ -368,6 +403,27 @@ export function TryOnResult({
               </p>
               <p className="text-sm text-muted-foreground text-center">
                 {description}
+              </p>
+            </div>
+          )}
+
+          {demoMode && !loading && image && (
+            <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-left">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Demo evidence</p>
+              <p className="mt-1 text-xs text-foreground">
+                {cached
+                  ? "Cached result served — repeated demo run, no new render request."
+                  : "Live render completed."}
+                {provider ? ` Provider: ${provider}.` : ""}
+                {latencySeconds
+                  ? cached
+                    ? ` Original live round trip: ${latencySeconds}s.`
+                    : ` Measured round trip: ${latencySeconds}s.`
+                  : ""}
+                {fallbackReason ? ` Fallback reason: ${fallbackReason}.` : ""}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Visual guidance, not sizing certainty.
               </p>
             </div>
           )}

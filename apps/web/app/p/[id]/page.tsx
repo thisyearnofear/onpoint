@@ -4,7 +4,8 @@ import Link from "next/link";
 import { TransitionLink } from "../../../components/ViewTransition";
 import { SafeImage } from "../../../components/SafeImage";
 import { ArtifactShell } from "../../../components/surface/ArtifactShell";
-import { FactList, shortHash } from "../../../components/surface/FactList";
+import { FactList, shortHash, type FactRow } from "../../../components/surface/FactList";
+import { ProofDetails } from "../../../components/pay/ProofDetails";
 import { SourceBadge } from "../../../components/surface/SourceBadge";
 import { ShareArtifact } from "../../../components/ShareArtifact";
 import { ReactionBar } from "../../../components/social/ReactionBar";
@@ -97,6 +98,27 @@ export default async function PolaroidPage({
         : `${meta.payment.amountCusd} cUSD`;
   const proofLabel =
     rail === "paypal" ? "PayPal capture" : rail === "near" ? "Verified on NEAR" : "Verified on Celo";
+  const factRows: FactRow[] = [
+    { label: "Paid", value: paidValue },
+    {
+      label: proofLabel,
+      value: shortHash(meta.payment.txHash),
+      href: meta.payment.explorerUrl || undefined,
+      mono: true,
+      proof: true,
+    },
+    ...(meta.aiCost?.costUsd != null
+      ? [
+          {
+            label: "Inference",
+            value: `$${Number(meta.aiCost.costUsd).toFixed(6)} via ${gatewayLabel(meta.aiCost.provider)}`,
+            proof: true,
+          },
+        ]
+      : []),
+  ];
+  const coreRows = factRows.filter((row) => !row.proof);
+  const proofRows = factRows.filter((row) => row.proof);
 
   return (
     <>
@@ -174,25 +196,8 @@ export default async function PolaroidPage({
       )}
 
       <div className="mt-6">
-        <FactList
-          rows={[
-            { label: "Paid", value: paidValue },
-            {
-              label: proofLabel,
-              value: shortHash(meta.payment.txHash),
-              href: meta.payment.explorerUrl || undefined,
-              mono: true,
-            },
-            ...(meta.aiCost?.costUsd != null
-              ? [
-                  {
-                    label: "Inference",
-                    value: `$${Number(meta.aiCost.costUsd).toFixed(6)} via ${gatewayLabel(meta.aiCost.provider)}`,
-                  },
-                ]
-              : []),
-          ]}
-        />
+        <FactList rows={coreRows} />
+        <ProofDetails rows={proofRows} title="Payment and render details" />
       </div>
 
       {kind === "ai-designer" ? (

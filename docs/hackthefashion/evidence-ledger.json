@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-24T16:02:07Z",
+  "budget": {
+    "clothsyAllocation": 100,
+    "selfImposedPreSubmissionCap": 20,
+    "creditsSpentRecorded": 0,
+    "creditAccounting": "Estimated per entry from provider=clothsy-ai and cached=false. Cached repeated runs are recorded as zero estimated Clothsy credit delta. If Clothsy exposes a balance endpoint before submission, reconcile this total against the provider dashboard or API."
+  },
+  "entries": []
+}

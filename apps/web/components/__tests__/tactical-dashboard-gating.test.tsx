@@ -5,7 +5,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 vi.mock("../Dashboard/NewUserOnboarding", () => ({
   NewUserOnboarding: () => <div data-testid="onboarding" />,
 }));
-vi.mock("../Dashboard/TryOnPanel", () => ({ TryOnPanel: () => <div>try-on panel</div> }));
+const { tryOnPanelProps } = vi.hoisted(() => ({ tryOnPanelProps: [] as Array<Record<string, unknown>> }));
+vi.mock("../Dashboard/TryOnPanel", () => ({
+  TryOnPanel: (props: Record<string, unknown>) => {
+    tryOnPanelProps.push(props);
+    return <div>try-on panel</div>;
+  },
+}));
 vi.mock("../Dashboard/StylistPanel", () => ({ StylistPanel: () => <div>stylist panel</div> }));
 vi.mock("../Dashboard/MyLooksPanel", () => ({ MyLooksPanel: () => <div>saved looks</div> }));
 vi.mock("../Dashboard/SettingsPanel", () => ({ SettingsPanel: () => <div>settings panel</div> }));
@@ -48,6 +54,7 @@ describe("Fitting room flattening", () => {
     cachedParams = new URLSearchParams();
     mockPush.mockReset();
     mockReplace.mockReset();
+    tryOnPanelProps.length = 0;
     Element.prototype.scrollIntoView = scrollIntoView;
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: false,
@@ -92,6 +99,20 @@ describe("Fitting room flattening", () => {
     render(<TacticalDashboard />);
     expect(screen.queryByTestId("onboarding")).toBeNull();
     expect(screen.getByText("try-on panel")).toBeTruthy();
+  });
+
+
+  it("turns the HackTheFashion demo link into a curated fitting-room hand-off", () => {
+    window.history.replaceState(null, "", "/lab/try-on?demo=htf26&garment=jacket");
+    mockSearch = "?demo=htf26&garment=jacket";
+    render(<TacticalDashboard />);
+
+    expect(screen.queryByTestId("onboarding")).toBeNull();
+    expect(tryOnPanelProps.at(-1)).toMatchObject({
+      demoMode: true,
+      deepLinkFrom: "channel3",
+      deepLinkItem: "42811725-4f25-4be3-af97-398cb32d7f88",
+    });
   });
 
   it("opens the panel a retired tab asked for, then drops the tab", async () => {

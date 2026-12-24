@@ -21,7 +21,9 @@ export interface TryOnSelection {
 
 interface StorefrontListing {
   id: string;
+  title?: string | null;
   imageUrl?: string | null;
+  cutoutUrl?: string | null;
   checkoutUrl?: string | null;
   sizes?: Array<{ price?: number | string }>;
   kit?: {
@@ -29,6 +31,14 @@ interface StorefrontListing {
     season?: string;
     kitType?: string;
   };
+  attributes?: {
+    brand?: string;
+    category?: string;
+    currency?: string;
+    price?: number | string;
+    offerUrl?: string;
+    offerDomain?: string;
+  } | null;
 }
 
 interface StorefrontResponse {
@@ -94,18 +104,11 @@ function lowestListingPrice(listing: StorefrontListing): number | undefined {
   return prices.length ? Math.min(...prices) : undefined;
 }
 
-export async function resolveStorefrontTryOnSelection(
-  curatorSlug: string | null | undefined,
-  listingId: string | null | undefined,
-): Promise<TryOnSelection | null> {
-  if (!curatorSlug || !listingId) return null;
-
-  const storefront = await getAgentApi<StorefrontResponse>(
-    `/api/curator/${encodeURIComponent(curatorSlug)}/storefront`,
-  );
-  const listing = storefront.listings?.find((item) => item.id === listingId);
-  if (!listing) return null;
-
+function storefrontListingToSelection(
+  listing: StorefrontListing,
+  storefront: StorefrontResponse,
+  fallbackCuratorSlug: string,
+): TryOnSelection {
   const kitName = [
     listing.kit?.club,
     listing.kit?.season,
@@ -113,22 +116,58 @@ export async function resolveStorefrontTryOnSelection(
   ]
     .filter(Boolean)
     .join(" ");
+  const attributes = listing.attributes || null;
+  const category = attributes?.category?.replace(/-/g, " ") || listing.kit?.kitType || "storefront";
+  const provenance = [
+    attributes?.brand,
+    attributes?.offerDomain ? `retail link: ${attributes.offerDomain}` : null,
+  ].filter(Boolean).join(" · ");
+  const price =
+    attributes?.currency === "KES" && Number(attributes.price) > 0
+      ? Number(attributes.price)
+      : lowestListingPrice(listing);
 
   return {
     id: listing.id,
-    name: kitName || `Storefront item ${listing.id.slice(0, 8)}`,
+    name: listing.title || kitName || `Storefront item ${listing.id.slice(0, 8)}`,
     description:
+      provenance ||
       kitName ||
-      `A live storefront listing from ${storefront.curator?.name || curatorSlug}.`,
-    price: lowestListingPrice(listing),
-    category: listing.kit?.kitType || "storefront",
-    imageUrl: listing.imageUrl || undefined,
-    checkoutUrl: listing.checkoutUrl || null,
+      `A live storefront listing from ${storefront.curator?.name || fallbackCuratorSlug}.`,
+    price,
+    category,
+    imageUrl: listing.imageUrl || listing.cutoutUrl || undefined,
+    checkoutUrl: listing.checkoutUrl || attributes?.offerUrl || null,
     curator: {
-      slug: storefront.curator?.slug || curatorSlug,
-      name: storefront.curator?.name || curatorSlug,
+      slug: storefront.curator?.slug || fallbackCuratorSlug,
+      name: storefront.curator?.name || fallbackCuratorSlug,
       whatsapp: storefront.curator?.channels?.whatsapp,
     },
-    source: `storefront:${storefront.curator?.slug || curatorSlug}`,
+    source: `storefront:${storefront.curator?.slug || fallbackCuratorSlug}`,
   };
+}
+
+export async function resolveStorefrontTryOnSelections(
+  curatorSlug: string | null | undefined,
+  listingIds: Array<string | null | undefined>,
+): Promise<Array<TryOnSelection | null>> {
+  const wantedIds = listingIds.filter((id): id is string => Boolean(id));
+  if (!curatorSlug || wantedIds.length === 0) return [];
+
+  const storefront = await getAgentApi<StorefrontResponse>(
+    `/api/curator/${encodeURIComponent(curatorSlug)}/storefront`,
+  );
+  const byId = new Map((storefront.listings || []).map((item) => [item.id, item]));
+  return wantedIds.map((id) => {
+    const listing = byId.get(id);
+    return listing ? storefrontListingToSelection(listing, storefront, curatorSlug) : null;
+  });
+}
+
+export async function resolveStorefrontTryOnSelection(
+  curatorSlug: string | null | undefined,
+  listingId: string | null | undefined,
+): Promise<TryOnSelection | null> {
+  const [selection] = await resolveStorefrontTryOnSelections(curatorSlug, [listingId]);
+  return selection || null;
 }

@@ -180,7 +180,7 @@ export default async function CuratorsPage() {
                         </span>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        AI-generated fashion designs. Try on any piece in seconds — free, no wallet required.
+                        AI-generated fashion designs. Try on any piece in seconds — free to test.
                       </p>
 
                       {/* Stats */}
@@ -331,7 +331,7 @@ export default async function CuratorsPage() {
               </div>
               <h2 className="text-lg font-black tracking-tight">Are you a fashion curator?</h2>
               <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto">
-                Open your free storefront in minutes. AI try-on, polaroid sharing, and on-chain payments — no code required.
+                Open your free storefront in minutes. AI try-on, polaroid sharing, payments and receipts — no code required.
               </p>
               <Link
                 href="/curator"

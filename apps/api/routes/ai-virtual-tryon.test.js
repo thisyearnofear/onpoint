@@ -5,6 +5,17 @@ const require = createRequire(import.meta.url);
 const router = require('./ai-virtual-tryon');
 const geminiTryon = require('../lib/gemini-tryon');
 
+const VALID_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+function clothsyJson(payload, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: () => null },
+    json: async () => payload,
+  };
+}
+
 describe('ai-virtual-tryon contract', () => {
   const originalEnv = { ...process.env };
 
@@ -349,5 +360,168 @@ PERSONALIZATION:
     } finally {
       geminiTryon.__test.reset();
     }
+  });
+
+  it('includes provider configuration and consent in the free render cache key', () => {
+    const data = {
+      photoData: VALID_PNG,
+      tryOnConsent: true,
+      items: [{ name: 'Linen shirt', imageUrl: VALID_PNG }],
+    };
+    delete process.env.CLOTHSY_API_KEY;
+    const withoutClothsy = router.__test.freeRenderCacheKey(data);
+    process.env.CLOTHSY_API_KEY = 'clothsy-test-key';
+    const withClothsy = router.__test.freeRenderCacheKey(data);
+    const withoutConsent = router.__test.freeRenderCacheKey({ ...data, tryOnConsent: false });
+
+    expect(withClothsy).not.toBe(withoutClothsy);
+    expect(withoutConsent).not.toBe(withClothsy);
+  });
+
+  it('uses Clothsy for the free tier when configured and consent is explicit', async () => {
+    process.env.CLOTHSY_API_KEY = 'clothsy-test-key';
+
+    global.fetch
+      .mockResolvedValueOnce(clothsyJson({ id: 'img_person' }, 201))
+      .mockResolvedValueOnce(clothsyJson({ id: 'img_garment' }, 201))
+      .mockResolvedValueOnce(clothsyJson({ id: 'tryon-free-1', status: 'pending' }, 202))
+      .mockResolvedValueOnce(clothsyJson({ id: 'tryon-free-1', status: 'success', resultUrl: 'https://clothsy.example/render.jpg' }));
+
+    const result = await router.__test.buildGeneratedOutfitImageResponse({
+      provider: 'auto',
+      tier: 'free',
+      data: {
+        photoData: VALID_PNG,
+        tryOnConsent: true,
+        items: [
+          {
+            name: 'Linen shirt',
+            description: 'stone linen shirt',
+            imageUrl: VALID_PNG,
+          },
+        ],
+      },
+    });
+
+    expect(result).toMatchObject({
+      generatedImage: 'https://clothsy.example/render.jpg',
+      provider: 'clothsy-ai',
+      imageConditioned: true,
+      fallbackReason: null,
+      errorClass: null,
+      clothsyTryonId: 'tryon-free-1',
+    });
+    expect(global.fetch).toHaveBeenCalledTimes(4);
+    expect(JSON.parse(global.fetch.mock.calls[2][1].body)).toMatchObject({
+      personImageId: 'img_person',
+      garmentImageId: 'img_garment',
+      title: 'Linen shirt',
+      consent: true,
+    });
+  });
+
+  it('does not send the photo to Clothsy without explicit consent and preserves the Venice path', async () => {
+    process.env.CLOTHSY_API_KEY = 'clothsy-test-key';
+    process.env.VENICE_API_KEY = 'venice-test-token';
+
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ images: ['base64-webp-image'] }),
+    });
+
+    const result = await router.__test.buildGeneratedOutfitImageResponse({
+      provider: 'auto',
+      tier: 'free',
+      data: {
+        photoData: VALID_PNG,
+        items: [
+          {
+            name: 'Linen shirt',
+            description: 'stone linen shirt',
+            imageUrl: VALID_PNG,
+          },
+        ],
+      },
+    });
+
+    expect(result).toMatchObject({
+      generatedImage: 'base64-webp-image',
+      provider: 'venice-image',
+      imageConditioned: false,
+      fallbackReason: 'clothsy_consent_required',
+    });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][0]).toBe('https://api.venice.ai/api/v1/image/generate');
+  });
+
+  it('falls back to Venice when Clothsy rejects the garment', async () => {
+    process.env.CLOTHSY_API_KEY = 'clothsy-test-key';
+    process.env.VENICE_API_KEY = 'venice-test-token';
+
+    global.fetch
+      .mockResolvedValueOnce(clothsyJson({ id: 'img_person' }, 201))
+      .mockResolvedValueOnce(clothsyJson({ id: 'img_garment' }, 201))
+      .mockResolvedValueOnce(clothsyJson({ error: 'garment unavailable', code: 'GARMENT_REJECTED' }, 422))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ images: ['base64-webp-image'] }),
+      });
+
+    const result = await router.__test.buildGeneratedOutfitImageResponse({
+      provider: 'auto',
+      tier: 'free',
+      data: {
+        photoData: VALID_PNG,
+        tryOnConsent: true,
+        items: [
+          {
+            name: 'Unsupported garment',
+            description: 'not try-on compatible',
+            imageUrl: VALID_PNG,
+          },
+        ],
+      },
+    });
+
+    expect(result).toMatchObject({
+      generatedImage: 'base64-webp-image',
+      provider: 'venice-image',
+      imageConditioned: false,
+      fallbackReason: 'clothsy_unavailable',
+      errorClass: 'ClothsyTryOnError',
+    });
+  });
+
+  it('does not let Clothsy displace the existing paid provider chain', async () => {
+    process.env.CLOTHSY_API_KEY = 'clothsy-test-key';
+    process.env.VENICE_API_KEY = 'venice-test-token';
+
+    global.fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ images: ['base64-webp-image'] }),
+    });
+
+    const result = await router.__test.buildGeneratedOutfitImageResponse({
+      provider: 'auto',
+      tier: 'paid',
+      data: {
+        photoData: VALID_PNG,
+        tryOnConsent: true,
+        items: [
+          {
+            name: 'Linen shirt',
+            description: 'stone linen shirt',
+            imageUrl: VALID_PNG,
+          },
+        ],
+      },
+    });
+
+    expect(result).toMatchObject({
+      provider: 'venice-image',
+      fallbackReason: 'replicate_not_configured',
+    });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][0]).toBe('https://api.venice.ai/api/v1/image/generate');
   });
 });

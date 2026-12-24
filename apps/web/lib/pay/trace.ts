@@ -84,18 +84,23 @@ export function buildTrace(f: TraceFacts): { steps: TraceStep[]; verdict: string
       waitingOn: "me",
     });
   } else if (f.quote) {
-    // Of the rails this page supports, name the ones the quote advertises —
-    // fixed order PayPal then NEAR, whatever order the API lists them in.
+    // The plain line says "crypto"; exact rail names stay in the technical line
+    // until the payer has chosen one.
     const rails = f.quote.rails;
     const payables = (["paypal", "near", "celo_cusd"] as const)
       .filter((r) => rails.includes(r))
       .map(railName);
-    const payableStr =
-      payables.length <= 2
-        ? payables.join(" or ")
-        : `${payables.slice(0, -1).join(", ")} or ${payables[payables.length - 1]}`;
+    const hasPayPal = payables.includes("PayPal");
+    const cryptoRailCount = payables.length - (hasPayPal ? 1 : 0);
+    const paymentOptions = hasPayPal && cryptoRailCount > 0
+      ? "PayPal or crypto"
+      : hasPayPal
+        ? "PayPal"
+        : cryptoRailCount > 0
+          ? "crypto"
+          : null;
     const price = f.quote.priceUsd != null ? `$${f.quote.priceUsd.toFixed(2)}` : null;
-    const detail = [price ? `${price}` : null, payableStr ? `pay with ${payableStr}` : null]
+    const detail = [price ? `${price}` : null, paymentOptions ? `pay with ${paymentOptions}` : null]
       .filter(Boolean)
       .join(" · ") || undefined;
     steps.push({
