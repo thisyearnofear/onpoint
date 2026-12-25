@@ -52,6 +52,15 @@ export const HACKTHEFASHION_DEMO_SAMPLES: HackTheFashionDemoSample[] = [
   { key: "model-3", src: "/assets/3Model.png", label: "Demo model 3" },
 ];
 
+export const SAVED_FITTING = {
+  garment: demoGarmentForKey("shirt"),
+  original: HACKTHEFASHION_DEMO_SAMPLES[0]!.src,
+  result: "/assets/htf26/model1-shirt-20261224-clothsy.jpg",
+  product: "/assets/htf26/model1-shirt-garment-boden.png",
+  upstreamMs: 40326,
+  elapsedMs: 40700,
+} as const;
+
 export function isHackTheFashionDemo(value: string | null | undefined): boolean {
   return value === HACKTHEFASHION_DEMO_VALUE;
 }

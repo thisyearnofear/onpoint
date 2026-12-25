@@ -2,8 +2,9 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Camera } from "lucide-react";
+import { ArrowLeft, Camera } from "lucide-react";
 import { VirtualTryOn } from "../VirtualTryOn";
+import { SavedFitting } from "../VirtualTryOn/SavedFitting";
 import { ErrorState } from "../state";
 import type { StylistPersona } from "@repo/ai-client";
 import type { TryOnSelection } from "../../lib/utils/try-on-selection";
@@ -14,7 +15,7 @@ import {
   resolveTryOnSelection,
 } from "../../lib/utils/try-on-selection";
 import { describeDeepLinkSource, resolveDeepLinkSource } from "../../lib/utils/deep-link-source";
-import { HACKTHEFASHION_DEMO_GARMENTS } from "../../lib/utils/hackthefashion-demo";
+import { HACKTHEFASHION_DEMO_GARMENTS, SAVED_FITTING } from "../../lib/utils/hackthefashion-demo";
 
 interface TryOnPanelProps {
   deepLinkFrom?: string;
@@ -26,7 +27,50 @@ interface TryOnPanelProps {
 
 const DEFAULT_DEMO_GARMENT = HACKTHEFASHION_DEMO_GARMENTS[0]!;
 
-export function TryOnPanel({
+/**
+ * Demo entry points at the archived comparison, not a request: the saved
+ * shirt render shows read-only until "Start a live fitting" mounts the real
+ * flow. A non-shirt demo garment keeps the live room plus a door back to the
+ * saved shirt comparison. Non-demo links always go straight to the live room.
+ */
+export function TryOnPanel(props: TryOnPanelProps) {
+  const [live, setLive] = React.useState(false);
+  if (!props.demoMode) return <LiveTryOnPanel {...props} />;
+
+  const isShirt =
+    (!props.deepLinkItem || props.deepLinkItem === SAVED_FITTING.garment.listingId) &&
+    (!props.deepLinkFrom || props.deepLinkFrom === SAVED_FITTING.garment.curatorSlug);
+
+  if (isShirt && !live) return <SavedFitting onStart={() => setLive(true)} />;
+
+  return (
+    <>
+      <div className="mb-4">
+        {isShirt ? (
+          <button
+            type="button"
+            onClick={() => setLive(false)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to saved comparison
+          </button>
+        ) : (
+          <a
+            href="/lab/try-on?demo=htf26&garment=shirt"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
+          >
+            <Camera className="h-4 w-4" />
+            View saved shirt comparison
+          </a>
+        )}
+      </div>
+      <LiveTryOnPanel {...props} />
+    </>
+  );
+}
+
+function LiveTryOnPanel({
   deepLinkFrom,
   deepLinkItem,
   deepLinkPersona,
@@ -40,7 +84,7 @@ export function TryOnPanel({
     [effectiveFrom],
   );
   const caption = demoMode
-    ? "HackTheFashion demo — real retail-linked garments, supplied sample photo, live try-on"
+    ? null
     : describeDeepLinkSource(source);
   const curatorSlug = source?.kind === "storefront" ? source.curatorSlug : undefined;
 

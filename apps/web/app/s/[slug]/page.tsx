@@ -63,6 +63,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const retailCatalog = slug === "channel3";
   const storefront = await loadStorefront(slug).catch(() => null);
 
   if (!storefront) {
@@ -81,7 +82,9 @@ export async function generateMetadata({
 
   return {
     title: `${storefront.curator.name} | OnPoint`,
-    description: `${listingLabel} from ${storefront.curator.name}${verticalLabel}. Try on items with AI, then checkout via WhatsApp.`,
+    description: retailCatalog
+      ? `${listingLabel} from ${storefront.curator.name}${verticalLabel}. Retail catalog for virtual try-on. Prices, sizes and stock are not verified here.`
+      : `${listingLabel} from ${storefront.curator.name}${verticalLabel}. Try on items with AI, then checkout via WhatsApp.`,
   };
 }
 
@@ -100,6 +103,7 @@ export default async function CuratorStorefrontPage({
 }) {
   const { slug } = await params;
   const { editLook, item, type, formality, warmth } = await searchParams;
+  const retailCatalog = slug === "channel3";
   const storefront = await loadStorefront(slug);
 
   if (!storefront) {
@@ -197,7 +201,9 @@ export default async function CuratorStorefrontPage({
       </div>
       <div className="mx-auto max-w-6xl px-4 pt-6">
         <p className="rounded-xl border border-dashed border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
-          Demo storefront — the payment rails are real; this inventory is studio sample stock, not a live merchant.
+          {retailCatalog
+            ? "Retail catalog for virtual try-on. Prices, sizes and stock are not verified here."
+            : "Demo storefront — the payment rails are real; this inventory is studio sample stock, not a live merchant."}
         </p>
       </div>
       <section className="border-b border-border">
@@ -237,11 +243,13 @@ export default async function CuratorStorefrontPage({
                 )}
               </h1>
               <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-                {isPreview
-                  ? `A preview of ${curator.name}'s catalog — real stock and pricing, with AI try-on. This curator is in the process of joining OnPoint.`
-                  : physicalListings.length > 0
-                    ? `Choose a piece, try it on with AI, then confirm the details with ${curator.name}.`
-                    : `Try on digital pieces from ${curator.name}, mint what you love, and see where they lead.`}
+                {retailCatalog
+                  ? "Try on a piece or save it to your list."
+                  : isPreview
+                    ? `A preview of ${curator.name}'s catalog — real stock and pricing, with AI try-on. This curator is in the process of joining OnPoint.`
+                    : physicalListings.length > 0
+                      ? `Choose a piece, try it on with AI, then confirm the details with ${curator.name}.`
+                      : `Try on digital pieces from ${curator.name}, mint what you love, and see where they lead.`}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 {curator.verticals.map((vertical) => (
@@ -339,19 +347,24 @@ export default async function CuratorStorefrontPage({
             <strong className="font-bold">
               {focusListing.kit?.club || focusListing.title || "this piece"}
             </strong>
-            . It is in the collection below, with its live sizes and price.
+            . It is in the collection below{retailCatalog
+              ? " — try it on or save it to your list."
+              : ", with its live sizes and price."}
           </div>
         )}
 
         <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <h2 className="text-2xl font-black tracking-tight">
-              Choose a piece, then decide with confidence
+              {retailCatalog
+                ? "Pick a piece to try or save"
+                : "Choose a piece, then decide with confidence"}
             </h2>
           </div>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
-            Every listing shows its live sizes and price. Try it on first, or ask the
-            curator to confirm availability directly.
+            {retailCatalog
+              ? "Retail reference via Channel3. Try a piece on first, or save it to your list — prices, sizes and stock are not verified here."
+              : "Every listing shows its live sizes and price. Try it on first, or ask the curator to confirm availability directly."}
           </p>
         </div>
         <AttributeFilterBar
@@ -401,11 +414,13 @@ export default async function CuratorStorefrontPage({
             <div className="mb-8">
               <div className="mb-4 flex items-center gap-2">
                 <h3 className="text-sm font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                  Digital Designs · Try-On Only
+                  {retailCatalog ? "Retail pieces · Try-on only" : "Digital Designs · Try-On Only"}
                 </h3>
               </div>
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {digitalListings.map((listing) => (
+                {digitalListings.map((listing) => {
+                  const retail = retailCatalog && listing.attributes?.source === "channel3";
+                  return (
                   <article
                     key={listing.id}
                     id={`listing-${listing.id}`}
@@ -442,7 +457,7 @@ export default async function CuratorStorefrontPage({
                         </div>
                       )}
                       <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary/90 px-3 py-1 text-xs font-bold text-primary-foreground shadow-sm">
-                        Digital
+                        {retail ? "Catalog" : "Digital"}
                       </div>
                     </div>
                     <div className="space-y-3 p-4">
@@ -454,7 +469,7 @@ export default async function CuratorStorefrontPage({
                         >
                           {listing.title || "Digital Design"}
                         </h2>
-                        {listing.tags && listing.tags.length > 0 && (
+                        {!retail && listing.tags && listing.tags.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {listing.tags.slice(0, 5).map((tag) => (
                               <span
@@ -468,23 +483,36 @@ export default async function CuratorStorefrontPage({
                         )}
                       </div>
                       <p className="rounded-md bg-info/10 px-3 py-2 text-xs text-info dark:text-violet-300">
-                        AI-generated design. Try it on virtually — no physical
-                        item to ship. Agents are matched to similar physical
-                        items from human curators after try-on.
+                        {retail
+                          ? "Retail reference via Channel3. Check size and availability with the retailer before buying."
+                          : "AI-generated design. Try it on virtually — no physical item to ship. Agents are matched to similar physical items from human curators after try-on."}
                       </p>
-                      <a
-                        href={`/lab?tab=try-on&from=${encodeURIComponent(slug)}&item=${encodeURIComponent(listing.id)}`}
-                        data-analytics-tryon
-                        data-listing-id={listing.id}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
-                        style={{ background: "var(--curator-primary)" }}
-                      >
-                        <Camera className="h-4 w-4" />
-                        Try on this design
-                      </a>
+                      <div className="flex gap-2">
+                        <a
+                          href={`/lab?tab=try-on&from=${encodeURIComponent(slug)}&item=${encodeURIComponent(listing.id)}`}
+                          data-analytics-tryon
+                          data-listing-id={listing.id}
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
+                          style={{ background: "var(--curator-primary)" }}
+                        >
+                          <Camera className="h-4 w-4" />
+                          {retail ? "Try on this piece" : "Try on this design"}
+                        </a>
+                        {retail && (
+                          <SaveItemButton
+                            item={{
+                              listingId: listing.id,
+                              curatorSlug: slug,
+                              title: listing.title || null,
+                              imageUrl: listing.imageUrl || null,
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

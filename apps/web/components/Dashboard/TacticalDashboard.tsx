@@ -102,6 +102,11 @@ export function TacticalDashboard() {
         <main className="container mx-auto px-4 py-6 pb-24 md:py-8 md:pb-8">
           <div id="fitting-room">
             <TryOnPanel
+              key={
+                deepLinkContext?.demo === true
+                  ? `demo|${deepLinkContext.from ?? ""}|${deepLinkContext.item ?? ""}`
+                  : undefined
+              }
               deepLinkFrom={context?.from}
               deepLinkItem={context?.item}
               deepLinkPersona={context?.persona}

@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@repo/ui/button", () => ({
   Button: ({ children, ...rest }: React.PropsWithChildren<Record<string, unknown>>) =>
@@ -33,6 +33,7 @@ beforeEach(() => {
   checkPhoto.mockResolvedValue(QUALITY_RESULT);
   fetchMock.mockReset();
   fetchMock.mockResolvedValue({
+    ok: true,
     blob: async () => new Blob(["sample"], { type: "image/png" }),
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -47,6 +48,7 @@ describe("PhotoUpload demo mode", () => {
     render(<PhotoUpload onPhotoSelect={vi.fn()} demoMode demoSampleSrc="/assets/1Model.png" />);
 
     expect(screen.getByText(/Adult photo consent/)).toBeTruthy();
+    expect(screen.getByText(/shows an adult who agreed/)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(checkPhoto).not.toHaveBeenCalled();
   });
@@ -76,6 +78,76 @@ describe("PhotoUpload demo mode", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Model 1/ }));
 
+    await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
+    expect(onPhotoSelect.mock.calls[0][2]).toMatchObject({ tryOnConsent: true });
+  });
+
+  it("does not auto-start a sample after Change (no demoSampleSrc) — consent alone stays idle", async () => {
+    const onPhotoSelect = vi.fn();
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    await waitFor(() => expect(screen.getByRole("checkbox")).toHaveProperty("checked", true));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onPhotoSelect).not.toHaveBeenCalled();
+
+    // The user can still pick a sample explicitly.
+    fireEvent.click(screen.getByRole("button", { name: /Model 2/ }));
+    await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith("/assets/2Model.png");
+  });
+
+  it("auto-loads only the supplied demo sample, not a guessed fallback", async () => {
+    const onPhotoSelect = vi.fn();
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/2Model.png" />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith("/assets/2Model.png");
+  });
+
+  it("shows a retryable error when the sample fetch fails, and retry succeeds", async () => {
+    const onPhotoSelect = vi.fn();
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, blob: async () => new Blob() });
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/1Model.png" />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    await screen.findByText("Sample photo did not load");
+    expect(onPhotoSelect).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      blob: async () => new Blob(["sample"], { type: "image/png" }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Retry sample" }));
+    await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Sample photo did not load")).toBeNull();
+  });
+
+  it("drops a stale photo when consent flips while the quality check is in flight", async () => {
+    const onPhotoSelect = vi.fn();
+    let resolveCheck: ((v: typeof QUALITY_RESULT) => void) | null = null;
+    checkPhoto.mockImplementation(
+      () => new Promise((resolve) => { resolveCheck = resolve; }),
+    );
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/1Model.png" />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    await waitFor(() => expect(checkPhoto).toHaveBeenCalledTimes(1));
+
+    // Consent unchecks and rechecks while checkPhoto is still pending.
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox"));
+
+    await act(async () => {
+      resolveCheck?.(QUALITY_RESULT);
+    });
+    expect(onPhotoSelect).not.toHaveBeenCalled();
+
+    // Explicit samples still work after the recheck.
+    checkPhoto.mockResolvedValue(QUALITY_RESULT);
+    fireEvent.click(screen.getByRole("button", { name: /Model 3/ }));
     await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
     expect(onPhotoSelect.mock.calls[0][2]).toMatchObject({ tryOnConsent: true });
   });

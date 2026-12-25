@@ -115,16 +115,16 @@ const TRY_ON_WAIT_LINES = [
 ];
 
 const DEMO_TRY_ON_STAGES = [
-  { at: 0, label: "Preparing inputs", detail: "Photo and garment locked", icon: Shirt },
-  { at: 8, label: "Rendering garment", detail: "Fabric simulation in progress", icon: Wand2 },
-  { at: 24, label: "Fit fidelity pass", detail: "Checking placement and proportion", icon: Scan },
-  { at: 34, label: "Finishing render", detail: "Preparing the result", icon: Sparkles },
+  { at: 0, label: "Request sent", detail: "Photo and garment handed off", icon: Shirt },
+  { at: 8, label: "Waiting for the image", detail: "Waiting for a response", icon: Wand2 },
+  { at: 24, label: "Still waiting", detail: "Our first result took about 40 seconds", icon: Scan },
+  { at: 34, label: "Waiting for the result", detail: "No need to submit again", icon: Sparkles },
 ];
 
 const DEMO_TRY_ON_WAIT_LINES = [
-  "First live garment renders can take about 40 seconds. The elapsed timer is real.",
+  "Our first live demo render took about 40 seconds. The elapsed timer is real.",
   "The result is visual guidance, not sizing certainty — verify fabric and size before buying.",
-  "If the render fails, retrying is safe. You can also choose another garment.",
+  "When it lands, compare the collar, sleeve length, and where the hem falls.",
   "When the result lands, the evidence line says whether it was live or cached.",
 ];
 

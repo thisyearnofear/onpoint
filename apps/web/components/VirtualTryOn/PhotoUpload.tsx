@@ -4,7 +4,7 @@ import React, { useRef, useCallback, useState } from "react";
 import { Button } from "@repo/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/card";
 import { Camera, Upload, User, Sun, Eye, CheckCircle, AlertTriangle, XCircle, Sparkles } from "lucide-react";
-import { Spinner } from "../state";
+import { ErrorState, Spinner } from "../state";
 import { usePhotoQualityCheck } from "./usePhotoQualityCheck";
 import { demoPhotoDataOverride } from "../../lib/utils/hackthefashion-demo";
 import type { QualityCheck, QualityCheckResult } from "./usePhotoQualityCheck";
@@ -43,65 +43,100 @@ export function PhotoUpload({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoStartedDemoRef = useRef(false);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
+  const [sampleError, setSampleError] = useState<string | null>(null);
   const [tryOnConsent, setTryOnConsent] = useState(false);
+  // Consent can flip while a sample fetch or quality check is in flight —
+  // every consent change bumps the epoch synchronously, and any async task
+  // that lands on an older epoch is dropped instead of accepted.
+  const consentEpoch = useRef(0);
   const { result: qualityResult, checking: qualityChecking, checkPhoto, reset: _reset } = usePhotoQualityCheck();
-  const uploadBlocked = disabled || !tryOnConsent;
+  const uploadBlocked = disabled || !tryOnConsent || loadingSample !== null || qualityChecking;
+
+  const handleConsentChange = useCallback(
+    (checked: boolean) => {
+      consentEpoch.current += 1;
+      setSampleError(null);
+      _reset();
+      setTryOnConsent(checked);
+    },
+    [_reset],
+  );
 
   const handleFile = useCallback(
     async (file: File, options?: { photoDataOverride?: string }) => {
       if (!tryOnConsent) return;
+      const epoch = consentEpoch.current;
       const qualityResult = await checkPhoto(file);
+      if (epoch !== consentEpoch.current) {
+        _reset();
+        return;
+      }
       onPhotoSelect(file, qualityResult, { tryOnConsent, ...options });
     },
-    [onPhotoSelect, checkPhoto, tryOnConsent],
+    [onPhotoSelect, checkPhoto, tryOnConsent, _reset],
   );
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
+      if (uploadBlocked) return;
       const files = e.dataTransfer.files;
       if (files.length > 0 && files[0] && files[0].type.startsWith("image/")) {
         handleFile(files[0]);
       }
     },
-    [handleFile],
+    [handleFile, uploadBlocked],
   );
 
   const handleFileSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (uploadBlocked) {
+        e.target.value = "";
+        return;
+      }
       const files = e.target.files;
       if (files && files.length > 0 && files[0]) {
         handleFile(files[0]);
       }
     },
-    [handleFile],
+    [handleFile, uploadBlocked],
   );
 
   const handleSamplePhoto = useCallback(
     async (sampleUrl: string) => {
-      if (disabled || !tryOnConsent) return;
+      if (disabled || !tryOnConsent || loadingSample) return;
+      const epoch = consentEpoch.current;
       setLoadingSample(sampleUrl);
+      setSampleError(null);
       try {
         const response = await fetch(sampleUrl);
+        if (!response.ok) throw new Error(`sample ${response.status}`);
         const blob = await response.blob();
+        if (epoch !== consentEpoch.current) {
+          _reset();
+          return;
+        }
         const file = new File([blob], "sample.jpg", { type: blob.type || "image/jpeg" });
         const photoDataOverride = demoMode
           ? demoPhotoDataOverride(sampleUrl, window.location.origin)
           : undefined;
         await handleFile(file, { photoDataOverride });
       } catch {
-        // silent — user can still upload manually
+        if (epoch === consentEpoch.current) setSampleError(sampleUrl);
       } finally {
         setLoadingSample(null);
       }
     },
-    [disabled, demoMode, handleFile, tryOnConsent],
+    [disabled, demoMode, handleFile, loadingSample, tryOnConsent, _reset],
   );
 
+  // Auto-load only the demo's supplied sample, only after consent, and only
+  // once per mount — after "Change" the parent stops passing demoSampleSrc
+  // so picking the next photo is an explicit choice again.
   React.useEffect(() => {
-    if (!demoMode || !tryOnConsent || autoStartedDemoRef.current) return;
+    if (!demoMode || !demoSampleSrc || !tryOnConsent || autoStartedDemoRef.current) return;
     autoStartedDemoRef.current = true;
-    void handleSamplePhoto(demoSampleSrc || SAMPLE_PHOTOS[0]?.src || "/assets/1Model.png");
+    void handleSamplePhoto(demoSampleSrc);
   }, [demoMode, demoSampleSrc, handleSamplePhoto, tryOnConsent]);
 
   return (
@@ -117,7 +152,9 @@ export function PhotoUpload({
           {selfieMode
             ? "Just your face — we'll build the body from your selections above"
             : demoMode
-              ? "Confirm consent and the supplied demo photo loads automatically — or upload your own adult photo"
+              ? demoSampleSrc
+                ? "Confirm consent to load the sample. Use Change to choose another photo."
+                : "Choose a supplied demo photo, or upload your own adult photo"
               : "Use an existing photo for AI analysis"}
         </p>
       </CardHeader>
@@ -127,7 +164,7 @@ export function PhotoUpload({
             type="checkbox"
             checked={tryOnConsent}
             disabled={disabled}
-            onChange={(event) => setTryOnConsent(event.target.checked)}
+            onChange={(event) => handleConsentChange(event.target.checked)}
             className="mt-0.5 h-4 w-4 accent-primary"
           />
           <span>
@@ -197,6 +234,18 @@ export function PhotoUpload({
                 </button>
               ))}
             </div>
+            {sampleError && (
+              <div className="mt-2">
+                <ErrorState
+                  tone="warning"
+                  title="Sample photo did not load"
+                  message="That sample could not be read from this site — no photo was selected. You can retry it or pick another."
+                  onDismiss={() => setSampleError(null)}
+                  onRetry={tryOnConsent ? () => void handleSamplePhoto(sampleError) : undefined}
+                  retryLabel="Retry sample"
+                />
+              </div>
+            )}
           </div>
         )}
 

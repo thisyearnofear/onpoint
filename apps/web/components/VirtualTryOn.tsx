@@ -238,7 +238,11 @@ export function VirtualTryOn({
   const [renderPhotoData, setRenderPhotoData] = useState<string | null>(null);
   const [tryOnConsent, setTryOnConsent] = useState(false);
   const [selectedGarmentKey, setSelectedGarmentKey] = useState<string | null>(null);
+  // The supplied demo sample auto-loads once per mount — after "Change" the
+  // next photo is an explicit choice, never another silent auto-load.
+  const [autoSample, setAutoSample] = useState(true);
   const [photoPrepStatus, setPhotoPrepStatus] = useState<"idle" | "optimizing">("idle");
+  const [photoPrepError, setPhotoPrepError] = useState<string | null>(null);
   const [selfieMode, setSelfieMode] = useState(false);
   const [bodyProfile, setBodyProfile] = useState<BodyProfile>(DEFAULT_BODY_PROFILE);
   const effectiveSelfieMode = demoMode ? false : selfieMode;
@@ -391,6 +395,7 @@ export function VirtualTryOn({
     qualityResult: QualityCheckResult,
     options?: { tryOnConsent: boolean; photoDataOverride?: string },
   ) => {
+    setPhotoPrepError(null);
     setSelectedPhoto(file);
     setTryOnConsent(options?.tryOnConsent === true);
     const url = URL.createObjectURL(file);
@@ -398,7 +403,23 @@ export function VirtualTryOn({
     setPhotoPrepStatus("optimizing");
 
     try {
-      const photoData = await imageFileToDataUrl(file);
+      let photoData: string;
+      try {
+        photoData = await imageFileToDataUrl(file);
+      } catch (cause) {
+        if (!demoMode) throw cause;
+        // Demo: the prep failed before anything was sent — roll back to the
+        // picker so the consent/sample choice stays explicit.
+        URL.revokeObjectURL(url);
+        setSelectedPhoto(null);
+        setPreviewUrl(null);
+        setTryOnConsent(false);
+        setAutoSample(false);
+        setPhotoPrepError(
+          "Nothing was sent. Choose a different file or a supplied sample.",
+        );
+        return;
+      }
       setSelectedPhotoData(photoData);
       setRenderPhotoData(options?.photoDataOverride || photoData);
 
@@ -581,6 +602,8 @@ export function VirtualTryOn({
     setSelectedPhotoData(null);
     setRenderPhotoData(null);
     setTryOnConsent(false);
+    setAutoSample(false);
+    setPhotoPrepError(null);
     setShowPersonalitySelection(false);
     setSelectedPersona(null);
     setCritiqueResult(null);
@@ -652,6 +675,7 @@ export function VirtualTryOn({
   );
   const handleGenerateTryOn = useCallback(() => {
     if (!selectedGarment) return;
+    if (demoMode && (!tryOnConsent || !renderPhotoData || tryOnLoading || isPreparingPhoto)) return;
     return enhanceTryOn(
       tryOnItems,
       renderPhotoData || undefined,
@@ -663,12 +687,15 @@ export function VirtualTryOn({
       },
     );
   }, [
+    demoMode,
     enhanceTryOn,
+    isPreparingPhoto,
     personDescription,
     preferences,
     selectedGarment,
     renderPhotoData,
     tryOnConsent,
+    tryOnLoading,
     tryOnItems,
   ]);
   const tryOnResult = enhancement?.generatedImage
@@ -676,7 +703,7 @@ export function VirtualTryOn({
         id: "upload-tryon-result",
         image: enhancement.generatedImage,
         description: demoMode
-          ? "Garment visualization rendered on the supplied demo photo."
+          ? "Garment visualization rendered on the selected photo."
           : "AI-generated outfit visualization based on your uploaded photo analysis.",
         stylingTips: enhancement.stylingTips,
         structuredTips: enhancement.structuredTips,
@@ -694,7 +721,7 @@ export function VirtualTryOn({
   // In selfie mode, skip analysis — user builds their body profile manually.
   // Show garment picker as soon as a photo is uploaded.
   const canShowSelfieTryOn = Boolean(effectiveSelfieMode && !demoMode && selectedPhoto && !tryOnResult && !tryOnLoading && !critiqueResult);
-  const canShowDemoTryOn = Boolean(demoMode && selectedPhoto && !tryOnResult && !tryOnLoading && !critiqueResult);
+  const canShowDemoTryOn = Boolean(demoMode && selectedPhoto && !tryOnResult && !tryOnLoading && !critiqueResult && !isPreparingPhoto && renderPhotoData && tryOnConsent);
 
   // Digital→physical funnel: fetch similar physical items when try-on
   // is initiated from a digital listing (via ?from=slug&item=listingId).
@@ -843,13 +870,21 @@ export function VirtualTryOn({
                   </div>
                 )}
 
+                {photoPrepError && !selectedPhoto && (
+                  <ErrorState
+                    title="Could not prepare this photo"
+                    message={photoPrepError}
+                    onDismiss={() => setPhotoPrepError(null)}
+                  />
+                )}
+
                 {!selectedPhoto && (
                   <PhotoUpload
                     onPhotoSelect={handlePhotoSelect}
-                    disabled={loading}
+                    disabled={loading || isPreparingPhoto}
                     selfieMode={effectiveSelfieMode}
                     demoMode={demoMode}
-                    demoSampleSrc={HACKTHEFASHION_DEMO_SAMPLES[0]?.src}
+                    demoSampleSrc={autoSample ? HACKTHEFASHION_DEMO_SAMPLES[0]?.src : undefined}
                   />
                 )}
 
@@ -882,9 +917,7 @@ export function VirtualTryOn({
                               ? "Preparing your photo"
                               : loading
                                 ? "OnPoint is styling your profile"
-                                : demoMode
-                                  ? "Demo photo ready"
-                                  : "Photo ready"}
+                                : "Photo ready"}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {analysis?.bodyType
@@ -894,7 +927,7 @@ export function VirtualTryOn({
                               : loading
                                 ? "Reading silhouette, color, and fit cues."
                                 : demoMode
-                                  ? "Choose a retail-linked garment and start the live render."
+                                  ? "Choose a garment, then request a try-on."
                                   : "Analysis will start automatically."}
                         </p>
                       </div>
@@ -912,7 +945,8 @@ export function VirtualTryOn({
                     </div>
                     <button
                       onClick={handleReset}
-                      className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                      disabled={isBusy}
+                      className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground hover:bg-muted disabled:opacity-50"
                     >
                       Change
                     </button>
@@ -973,7 +1007,9 @@ export function VirtualTryOn({
                             tryOnResult || {
                               id: "upload-tryon-loading",
                               image: "",
-                              description: "Generating your AI try-on visualization.",
+                              description: demoMode
+                                ? "Requesting the garment render — the result may come back live or cached."
+                                : "Generating your AI try-on visualization.",
                               providerLabel: selectedPhotoData && selectedGarment?.imageUrl
                                 ? "Image-conditioned try-on"
                                 : "AI generated visualization",
@@ -1046,7 +1082,7 @@ export function VirtualTryOn({
                             Demo fitting room ready
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            A real retail-linked garment is selected. The first live render can take about 40 seconds; the result is visual guidance, not sizing certainty.
+                            Choose a garment, then request a try-on. Our first live result took about 40 seconds. Visual guidance, not sizing certainty.
                           </p>
                         </div>
                         <GarmentPicker
