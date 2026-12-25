@@ -2,10 +2,11 @@
   "version": 1,
   "createdAt": "2026-12-24T16:02:07Z",
   "budget": {
-    "clothsyAllocation": 100,
-    "selfImposedPreSubmissionCap": 20,
+    "clothsyAllocation": 20,
+    "selfImposedPreSubmissionCap": 4,
+    "plannedJudgeAndContingencyReserve": 16,
     "creditsSpentRecorded": 1,
-    "creditAccounting": "Estimated per entry from provider=clothsy-ai and cached=false. Cached repeated runs are recorded as zero estimated Clothsy credit delta. If Clothsy exposes a balance endpoint before submission, reconcile this total against the provider dashboard or API. Provider account endpoint showed 20 credits before the first smoke and 19 after it, matching the one-credit estimate.",
+    "creditAccounting": "Use the 20 observed credits, not a possible promotion. The first live render reconciled 20 to 19. The evaluation cap counts every harness attempt, including cache hits and uncertain outcomes. This local ledger cannot reserve provider credits against other traffic. Check actual balance before any further approved batch.",
     "providerAccountCreditsObservedAtKeyValidation": 20,
     "providerAccountCreditsObservedAfterFirstSmoke": 19,
     "providerAccountCreditsObservationAt": "2026-12-24T21:01:17Z",
@@ -53,7 +54,7 @@
         "upstreamLatencyMs": 40326,
         "errorClass": null,
         "apiError": null,
-        "generatedImage": "https://api.clothsyai.fabricvton.com/i/Y215MjFhbG1rMDBneGxkMGYzanBqdGJjOC4xNzk4MjMxNzI5.HcIbj4FPxRJUIq78iCoakS-xO6D",
+        "generatedImage": null,
         "clothsyTryonId": "6e2ba608-b582-4fc4-aa62-6799937fadf4"
       },
       "creditAccounting": {
@@ -73,11 +74,11 @@
         "generatedImageLocal": "docs/hackthefashion/evidence/model1-shirt-20261224-clothsy.jpg",
         "garmentImageLocal": "docs/hackthefashion/evidence/model1-shirt-garment-boden.png",
         "sourcePersonImage": "https://onpoint.trustfall.xyz/assets/1Model.png",
-        "note": "Generated image archived because Clothsy resultUrl is short-lived."
+        "note": "Use the archived image instead of the short-lived signed result URL."
       }
     }
   ],
-  "updatedAt": "2026-12-24T21:41:04Z",
+  "updatedAt": "2026-12-25T00:02:05Z",
   "verificationArtifacts": [
     {
       "type": "production-judge-path-desktop-cache-hit",
@@ -99,6 +100,20 @@
       "browserSurface": "390x844 mobile emulation in ego browser",
       "result": "Consent-gated sample autoloaded; cached Clothsy result and truthful cache evidence rendered; innerWidth and scrollWidth were both 390, so no horizontal overflow was detected. The mobile screenshot capture itself timed out waiting for a rendered frame; textual/DOM verification succeeded.",
       "screenshots": [],
+      "clothsyCreditSpentEstimate": 0
+    },
+    {
+      "type": "daytona-standalone-judge-path",
+      "verifiedAt": "2026-12-25T00:02:05Z",
+      "url": "http://localhost:3000/lab/try-on?demo=htf26&garment=shirt",
+      "browserSurface": "Isolated Chromium in Daytona, 1440x820 desktop and 390x844 mobile emulation",
+      "uiState": "Pre-release Node 22 standalone web build, not a production deployment. Saved comparison checked on sandbox loopback port 8080. The live catalog request was blocked by CORS from that origin; the same build on the allowed localhost:3000 origin loaded the five Channel3 references.",
+      "result": "Original and archived shirt result loaded without a generation request. Verified zoom, listing and Save affordance, consent gate, sample change, real Boden selection, 40-second guidance, return to saved comparison and no horizontal overflow. No generation or wishlist submission.",
+      "screenshots": [
+        "docs/hackthefashion/evidence/daytona-judge-desktop.png",
+        "docs/hackthefashion/evidence/daytona-judge-mobile.png",
+        "docs/hackthefashion/evidence/daytona-judge-picker.png"
+      ],
       "clothsyCreditSpentEstimate": 0
     }
   ]

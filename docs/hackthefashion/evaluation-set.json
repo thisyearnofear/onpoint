@@ -106,7 +106,7 @@
       "key": "model3-shirt",
       "sample": "model-3",
       "garment": "shirt",
-      "purpose": "cross-person consistency on the baseline garment"
+      "purpose": "baseline shirt over a different starting outfit; not an independent-person test"
     }
   ],
   "visualRubric": {

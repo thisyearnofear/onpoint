@@ -85,6 +85,7 @@ scripts/near-spike/pay-forwarder/Cargo.lock
 !scripts/manus-research.mjs
 !scripts/youcam-tryon-smoke.mjs
 !scripts/clothsy-eval.mjs
+!scripts/clothsy-eval.test.mjs
 !scripts/otari-agent-keys.mjs
 !scripts/otari-demo.mjs
 !scripts/check-db-migrations.mjs

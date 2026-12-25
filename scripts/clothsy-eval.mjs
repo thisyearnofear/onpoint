@@ -26,10 +26,10 @@ Default is a dry run: no try-on request is made and no credit can be spent.
 
 Options:
   --live                 Execute the selected evaluation cases against the target.
-  --case=<key[,key]>     Run only selected case keys from the evaluation set.
+  --case=<key[,key]>     Select case keys. Required for live requests.
   --target=<url>         Consumer proxy endpoint (default: ${DEFAULT_TARGET}).
   --max-credits=<n>      Max estimated uncached Clothsy credits this invocation may spend
-                         (default: 2, hard cap: ${MAX_CREDITS_PER_INVOCATION}).
+                         (default: 1, hard cap: ${MAX_CREDITS_PER_INVOCATION}).
   --max-requests=<n>     Max provider-rendering requests this invocation may make, including
                          cache hits and fallbacks (default: same as --max-credits).
   --eval-set=<path>      Evaluation set JSON (default: ${DEFAULT_EVAL_SET}).
@@ -38,7 +38,7 @@ Options:
 
 Examples:
   node scripts/clothsy-eval.mjs
-  node scripts/clothsy-eval.mjs --live --case=model1-shirt --max-credits=1
+  node scripts/clothsy-eval.mjs --case=model2-dress
 `;
 }
 
@@ -47,7 +47,7 @@ function parseArgs(argv) {
     live: false,
     cases: null,
     target: DEFAULT_TARGET,
-    maxCredits: 2,
+    maxCredits: 1,
     maxRequests: null,
     evalSet: DEFAULT_EVAL_SET,
     ledger: DEFAULT_LEDGER,
@@ -186,16 +186,16 @@ function entryFor(testCase, target, response) {
   const body = response.body || {};
   const provider = body.provider || null;
   const cached = body.cached === true;
-  const clothsyCreditSpentEstimate = provider === 'clothsy-ai' && !cached ? 1 : 0;
+  const clothsyCreditSpentEstimate = cached ? 0 : provider === 'clothsy-ai' ? 1 : null;
+  const validRender = provider === 'clothsy-ai' && body.imageConditioned === true &&
+    typeof body.generatedImage === 'string' && body.generatedImage.length > 0;
   const status = response.transportError
     ? 'transport_error'
     : !response.ok
       ? 'http_error'
-      : cached
-        ? 'cache_hit'
-        : provider === 'clothsy-ai'
-          ? 'success'
-          : 'fallback_or_unexpected_provider';
+      : !validRender
+        ? 'fallback_or_invalid_render'
+        : cached ? 'cache_hit' : 'success';
   const recordedAt = new Date().toISOString();
 
   return {
@@ -244,7 +244,7 @@ function entryFor(testCase, target, response) {
     },
     creditAccounting: {
       clothsyCreditSpentEstimate,
-      basis: 'estimate: provider=clothsy-ai and cached=false is counted as one Clothsy try-on; cache hits and fallback providers count as zero',
+      basis: 'One estimated credit per uncached Clothsy response; cache hits cost zero. Null means uncertain: reconcile before retrying.',
     },
     visualReview: {
       reviewed: false,
@@ -258,21 +258,28 @@ function entryFor(testCase, target, response) {
   };
 }
 
-async function appendLedgerEntries(ledgerPath, entries) {
-  const ledger = await readJson(ledgerPath);
-  ledger.entries = Array.isArray(ledger.entries) ? ledger.entries : [];
-  ledger.entries.push(...entries);
-  ledger.budget = ledger.budget || {};
+async function saveLedger(ledgerPath, ledger) {
   ledger.budget.creditsSpentRecorded = ledger.entries.reduce(
     (sum, entry) => sum + (entry.creditAccounting?.clothsyCreditSpentEstimate || 0),
     0,
   );
   ledger.updatedAt = new Date().toISOString();
-  await fs.writeFile(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
-  return ledger;
+  const temp = `${ledgerPath}.${process.pid}.tmp`;
+  await fs.writeFile(temp, `${JSON.stringify(ledger, null, 2)}\n`, { flag: 'wx' });
+  await fs.rename(temp, ledgerPath);
 }
 
-function printPlan(cases, evaluationSet) {
+function remainingAttempts(ledger) {
+  const { clothsyAllocation, plannedJudgeAndContingencyReserve, selfImposedPreSubmissionCap } = ledger.budget || {};
+  if (![clothsyAllocation, plannedJudgeAndContingencyReserve, selfImposedPreSubmissionCap]
+    .every((n) => Number.isSafeInteger(n) && n >= 0) || !Array.isArray(ledger.entries)) {
+    throw new Error('Expected a ledger with entries, allocation, evaluation cap and reserve.');
+  }
+  const limit = Math.min(selfImposedPreSubmissionCap, clothsyAllocation - plannedJudgeAndContingencyReserve);
+  return Math.max(0, limit - ledger.entries.length);
+}
+
+function printPlan(cases, evaluationSet, ledger) {
   console.log('DRY RUN — no try-on requests made; zero Clothsy credits spent.');
   console.log(`Evaluation cases selected: ${cases.length}`);
   for (const testCase of cases) {
@@ -282,10 +289,9 @@ function printPlan(cases, evaluationSet) {
     console.log(`  person: ${testCase.sample.url}`);
     console.log(`  garment: ${testCase.garment.imageUrl}`);
   }
-  console.log(`Maximum estimated Clothsy credits if every selected case is uncached: ${cases.length}`);
+  console.log(`Remaining evaluation attempts in local ledger: ${remainingAttempts(ledger)} (not a provider balance).`);
   console.log(`Visual rubric dimensions: ${Object.keys(evaluationSet.visualRubric || {}).join(', ')}`);
-  console.log('To run one live render after the production key is installed:');
-  console.log('  node scripts/clothsy-eval.mjs --live --case=model1-shirt --max-credits=1');
+  console.log('Live requests require explicit approval and a named case. Reconcile the provider balance before each batch.');
 }
 
 async function main() {
@@ -309,10 +315,31 @@ async function main() {
   }
 
   if (!args.live) {
-    printPlan(cases, evaluationSet);
+    printPlan(cases, evaluationSet, await readJson(args.ledger));
     return;
   }
 
+  if (!args.cases?.length) throw new Error('Live evaluation requires an explicit --case=<key>.');
+  // Reserve before sending: a timeout or interrupted CLI may still cost a credit.
+  const lock = `${args.ledger}.lock`;
+  const handle = await fs.open(lock, 'wx');
+  try {
+    const ledger = await readJson(args.ledger);
+    const requested = Math.min(cases.length, args.maxRequests);
+    if (requested > remainingAttempts(ledger)) {
+      throw new Error(`Requested ${requested} attempts but only ${remainingAttempts(ledger)} remain in the evaluation budget.`);
+    }
+    if (ledger.entries.some((entry) => entry.creditAccounting?.clothsyCreditSpentEstimate == null)) {
+      throw new Error('Reconcile the uncertain credit entry in the ledger before another live request.');
+    }
+    await runLive(args, cases, evaluationSet, ledger);
+  } finally {
+    await handle.close();
+    await fs.unlink(lock);
+  }
+}
+
+async function runLive(args, cases, evaluationSet, ledger) {
   console.log(`LIVE evaluation against ${args.target}`);
   console.log(`Estimated Clothsy credit cap for this invocation: ${args.maxCredits}`);
   console.log(`Provider-rendering request cap for this invocation: ${args.maxRequests}`);
@@ -327,16 +354,26 @@ async function main() {
     }
     console.log(`running ${testCase.key}…`);
     const payload = requestPayload(testCase, evaluationSet);
+    ledger.entries.push({
+      caseKey: testCase.key,
+      recordedAt: new Date().toISOString(),
+      target: args.target,
+      response: { status: 'pending' },
+      creditAccounting: { clothsyCreditSpentEstimate: null, basis: 'Request reserved; reconcile if interrupted.' },
+    });
+    await saveLedger(args.ledger, ledger);
     const response = await postEvaluationCase(args.target, payload);
     const entry = entryFor(testCase, args.target, response);
+    ledger.entries[ledger.entries.length - 1] = entry;
+    await saveLedger(args.ledger, ledger);
     entries.push(entry);
-    spent += entry.creditAccounting.clothsyCreditSpentEstimate;
+    spent += entry.creditAccounting.clothsyCreditSpentEstimate ?? 0;
     console.log(
       `  ${entry.response.status}: http=${entry.response.httpStatus ?? 'n/a'} provider=${entry.response.provider ?? 'none'} cached=${entry.response.cached} upstreamLatencyMs=${entry.response.upstreamLatencyMs ?? 'n/a'} estimatedCreditDelta=${entry.creditAccounting.clothsyCreditSpentEstimate}`,
     );
+    if (!['success', 'cache_hit'].includes(entry.response.status)) break;
   }
 
-  const ledger = await appendLedgerEntries(args.ledger, entries);
   console.log(`Recorded ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} in ${args.ledger}`);
   console.log(`Ledger estimated credits spent recorded: ${ledger.budget.creditsSpentRecorded}`);
   if (stoppedByCap) {
