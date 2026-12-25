@@ -1,6 +1,8 @@
 # OnPoint | Try-On Commerce
 
-Working outline for HackTheFashion Global'26. **Release gate:** the production URL below must show the saved comparison before it goes into Devpost. A successful API health check is not enough.
+Internal production notes. [Judge walkthrough](./JUDGES.md) · [Release record](../HACKTHEFASHION_GLOBAL_26.md#2026-12-25-production-release). The signed-out shirt link passed on Fly v96.
+
+> **2026-12-25 provenance correction in progress.** The original demo photos could not be rights-verified (possibly real-person imagery; the depicted person's consent cannot be evidenced). Under the worst-case assumption they are retired: the archived shirt comparison is hidden in production, all demo samples are replaced by AI-generated synthetic adults ([provenance](./synthetic-model-provenance.json)), and the shirt render will be repeated against a synthetic model. **Blocked on provider:** the Clothsy try-on API is in a multi-day provider outage (organizer announcement, event Discord, 2026-12-25 07:17 UTC); the submission deadline is officially extended to 2027-01-21 and credit compensation is promised on restoration. A first re-render attempt on 2026-12-25 15:05 UTC was rejected provider-side before try-on creation — zero credits consumed, no integration defect. The walkthrough below describes the target state once the re-render lands; the retired render's measurements remain below as historical fact, clearly marked.
 
 ## The decision to demonstrate
 
@@ -26,25 +28,38 @@ Would the blue shirt change the proportions of this outfit enough to make it wor
 - **Measured:** [one live sample](./evidence-ledger.json), 24 Dec 2026. HTTP 200, `clothsy-ai`, image-conditioned, uncached, no fallback. **40.326 s** in the API's generation path (including styling work, not isolated inference time); **40.700 s** end to end. Balance 20 to 19. Subsequent desktop and mobile-emulated cache checks left it at 19. Neither a cached response nor the static comparison is a second measurement.
 - **Visual inspection:** one internal reviewer scorecard, five dimensions at 2/2 for this case only. The shirt color, collar and pocket remain identifiable; the pose and lower outfit remain recognizable. [Six cases defined](./evaluation-set.json) does not mean six evaluated. No accuracy percentage, body diversity, size prediction, reduction in returns or completed-order claim.
 
-## 95-second recording plan
+## Before recording
 
-| Time | Screen | Point to make |
-|---|---|---|
-| 0–8 s | Open directly on both photos. Keep the saved label visible. | Would you keep the tee or try the blue shirt? |
-| 8–25 s | Show the garment photo, inspect both looks, then zoom back out. | Compare three details: collar, sleeves, hem. Show what the image cannot tell you about size. |
-| 25–45 s | Start a live fitting, show consent and the sample, then choose a garment. Stop before Generate for a zero-credit recording. | A shopper can use their own photo. Do not edit this into a fake request/result sequence. |
-| 45–65 s | Explicitly return to the saved comparison. Expand its render details; cut to the archived [production cache check](./evidence/production-judge-path-cache-evidence-20261224.png) labeled as an earlier build. | Separate the original Clothsy timing, a repeat cache hit, and this saved example. |
-| 65–83 s | Open the exact listing and point out Save. | The shopping decision survives the fitting. No claim of stock or a sale. |
-| 83–95 s | Close on the full comparison and short judge link. | One measured case; more garments and personal photos are available in live mode. |
+- **Rights resolved by replacement.** Demo photos are now AI-generated synthetic adults with [documented generation provenance](./synthetic-model-provenance.json) — no real person is depicted, so likeness consent is not required. Remaining confirmations: garment imagery usage in the public video (retailer product photos, evaluation framing) and keeping rehearsal captures private. The retired photos and first render stay out of all published material.
+- **Cold read (pending).** Give someone unfamiliar with OnPoint only the shirt link and 60 seconds. Ask them not to generate or save. Afterwards ask: What decision would you make, and which detail helped? Which image was made earlier? How would you try your own photo? What can this not tell you? Record the date, device, first hesitation, answers and one change without identifying the tester. Do not count automation as a participant.
+- **No-spend rehearsal.** Start recording before opening the [dress fitting](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=dress). Confirm consent for the default Model 1, choose **Change**, re-confirm consent and explicitly select **Model 2**. Verify the Akris abstract-print silk dress and stop before Generate. Review playback. Keep mocked recovery tests out of the video.
 
-## Pre-release screenshots
+### Rehearsal record — 25 Dec 2026
 
-Captured from the standalone build in Daytona, **not the deployed site**: [desktop with timing details](./evidence/daytona-judge-desktop.png), [mobile comparison](./evidence/daytona-judge-mobile.png), [mobile garment selection](./evidence/daytona-judge-picker.png). The picker shows the source domain from the catalog, not proof of a working merchant link.
+- **Production, no submission:** In Daytona, the signed-out dress flow reached Model 2 with the Akris dress selected at 1440×820 and 390×844. Change cleared consent. The mobile page did not overflow. A private 34-second desktop recording stopped before Generate and passed a playback check. No render or save request was sent.
+- **Controlled failures, not provider evidence:** Blocking the archived shirt image exposed the retry action; restoring access and retrying recovered the comparison. In a separate offline browser test a simulated 504 surfaced an error without automatic retry. One manual retry preserved the consented Model 2 and dress inputs and displayed the simulated Venice fallback as an approximation with its reason. This does not establish live retry cost or provider availability.
+- **Edit note:** The picker occupies a small part of the desktop frame. Crop to the consent and garment controls for readability, let thumbnails settle and trim the idle tail. This rehearsal is not a finished video or a second measured case.
+
+## One possible live take — not authorized
+
+Only after specific approval for `model2-dress`, check the actual balance, pending entries and [budget](../HACKTHEFASHION_GLOBAL_26.md#clothsy-credit-and-evidence-budget). Stop if unknown or one attempt could breach the 16-credit reserve. The CLI lock does not cover browser traffic. Use one operator, reserve a pending entry in the ledger before submission and enforce a one-request limit; do not also run the live CLI. If those controls are not in place, stay in rehearsal.
+
+Capture one continuous take through the result. Record provider, cache status, fallback, image conditioning, try-on ID, API and end-to-end timing, and reconcile the balance afterwards. Stop on timeout, interruption, fallback, cache hit or uncertain outcome; do not retry for footage. Keep signed URLs and personal data out of published evidence. Compare print continuity, drape, hem and pose against the originals using the existing rubric. Record flaws and whether the preview helps a shortlist decision. Do not generalize to sizing or accuracy across bodies.
+
+## 95-second edit plan
+
+| Time | Screen and narration |
+|---|---|
+| 0–8 s | Saved shirt before/after with label visible. Would you keep the tee or shortlist the shirt? |
+| 8–25 s | Inspect collar, sleeves and hem against the reference. Explain the sizing limit. |
+| 25–45 s | Show consent, Model 2 and the Akris dress. Show Generate only in a genuine approved take. |
+| 45–65 s | If captured, show the actual wait and result, label any time compression with the real elapsed time, and identify the provider and outcome. Otherwise explicitly return to the saved shirt and its original timing. Never splice a rehearsal into a result. |
+| 65–83 s | Point out one preserved detail or distortion and explain the shortlist decision. Open the corresponding listing and show the Save option, not a sale. |
+| 83–95 s | Close on the comparison and judge link. Report only measured cases; distinguish earlier work from the event upgrade. |
 
 ## Release checklist
 
-- Build a fresh Next standalone bundle with the public build args in [fly.web.toml](../../fly.web.toml). Include `apps/web/public`, `.next/static` and both `assets/htf26` images in the [prebuilt payload](../../Dockerfile.prebuilt). Deploy the web app separately from the API; never reuse an older tarball.
-- Verify production signed out at desktop and mobile widths: images, zoom, listing, consent, change photo, no horizontal overflow, no secondary wallet disclosures, no render POST on the saved path. Stop before Generate unless a live attempt has been approved.
-- Recapture full and detail screenshots on production. Keep the archived production screenshots labeled as pre-polish cache evidence, not the new design. Confirm rights to publish all footage and imagery.
-- Test the explanation with someone new to OnPoint. Can they distinguish what was generated earlier from what they could generate themselves?
-- Confirm repository access, prior-work disclosure, public 1–3 minute video playback, testing URL and Devpost submission receipt before **30 Dec 2026, 12:00 UTC**.
+- [x] Fly v96 signed-out desktop and mobile checks. The [Daytona desktop](./evidence/daytona-judge-desktop.png), [mobile](./evidence/daytona-judge-mobile.png) and [picker](./evidence/daytona-judge-picker.png) images are pre-release. The [earlier production cache check](./evidence/production-judge-path-cache-evidence-20261224.png) predates the saved comparison.
+- [ ] Clear rights and select production screenshots, including detail view. Keep private captures out of Git until cleared.
+- [ ] Complete the independent cold read and address any confusion.
+- [ ] Verify repo access, prior-work disclosure, public video playback signed out, testing URL and Devpost receipt by **30 Dec 2026, 12:00 UTC**.

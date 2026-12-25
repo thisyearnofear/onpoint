@@ -1,11 +1,11 @@
 # HackTheFashion Global'26 — OnPoint entry plan
 
-> **Status:** active build lane, started 2026-12-24.
+> **Status:** signed-out fitting room deployed and verified, 25 Dec 2026. [Judge walkthrough](./hackthefashion/JUDGES.md).
 > **Event:** HackTheFashion Global'26.
-> **Submission deadline:** 2026-12-31 23:45 UTC.
+> **Submission deadline:** 2027-01-21 23:45 UTC (officially extended — the Clothsy try-on API suffered a multi-day provider outage, announced in the event Discord 2026-12-25; credit compensation promised on restoration).
 > **Track:** Try-On Commerce.
 > **Product angle:** **OnPoint — fit before you buy.** Clothsy is additive rendering infrastructure, not a new product angle.
-> **Submission working file:** [Judge walkthrough, shot list and evidence boundaries](./hackthefashion/submission.md). One live case measured; the saved comparison requires a separate web release.
+> **Submission working file:** [Judge walkthrough, shot list and evidence boundaries](./hackthefashion/submission.md). One measured case; public video and final submission pending.
 
 ## Event requirements that shape the build
 
@@ -34,7 +34,7 @@ Reviewed the loss notes, premortems, submission hardening plans, judge guides, a
 
 | Recurring failure mode | Evidence pattern from prior entries | Rule for this entry |
 |---|---|---|
-| Pass/fail materials treated as end-of-project chores | Ostryn had no install/deploy/video until late; MagicLens called the missing form/video/voting registration blocking; OnPoint's PayPal plan called the video the most likely outright loss | Devpost draft, screenshots, testing instructions, and video are P0 work, not packaging leftovers. Internal submission freeze is **2026-12-30 12:00 UTC**; Dec 31 is emergency buffer only. |
+| Pass/fail materials treated as end-of-project chores | Ostryn had no install/deploy/video until late; MagicLens called the missing form/video/voting registration blocking; OnPoint's PayPal plan called the video the most likely outright loss | Devpost draft, screenshots, testing instructions, and video are P0 work, not packaging leftovers. Internal submission freeze is **2027-01-19 12:00 UTC**; Jan 20–21 is emergency buffer only. The extension slack is for evidence depth, not feature breadth. |
 | Comfortable engine work displaced the judgeable vertical slice | Ostryn's retrospective: the team improved the engine because it was comfortable and deferred deployment, product hardening, and setup | The first live render is recorded. Prioritize the deployed comparison, failure recovery and submission evidence over broader payment work. |
 | The sponsor/required primitive was technically present but illegible | PayPal read as rail 3-of-3 inside a crypto-native product; the plan had to reframe the whole submission around it | Clothsy can stay invisible to consumers, but its use must be unmistakable to judges: submission copy, video narration, evaluation evidence, latency, provider outcome, and exact request flow. |
 | Too many narratives competed for the first minute | Slopstream over-indexed on the marketplace when the Continuum was the product; OnPoint already has wardrobe, runway, agents, payments, and storefront angles | One sentence leads everything: **upload a photo, see real clothes on yourself, decide whether to buy.** Payment, proof, agents, and crypto are supporting evidence only. |
@@ -111,7 +111,13 @@ This is not a post-mortem, but it validates the same lesson from the other direc
 
 The Node 22 standalone build passed in Daytona with the Fly public build arguments. [Desktop](./hackthefashion/evidence/daytona-judge-desktop.png) and [mobile](./hackthefashion/evidence/daytona-judge-mobile.png) comparisons loaded without a render request. The saved example remains available when the catalog cannot load. The API blocked the browser fetch from `http://127.0.0.1:8080`; on the allowed `http://localhost:3000` origin the same build loaded [all five garments with Boden selected](./hackthefashion/evidence/daytona-judge-picker.png). Neither viewport overflowed. Consent, changing samples, return to the comparison, the listing and its Save option were checked without generating or saving.
 
-Optional styling failures now leave a completed Clothsy image intact in the API code. Mocked tests cover that failure, catalog and sample retries, and stale consent. These changes still require release. **Do not infer production readiness from the sandbox.** The next checkpoint is a separate web deployment and a signed-out production walkthrough, stopping before Generate.
+Optional styling failures now leave a completed Clothsy image intact in the API code. Mocked tests cover that failure, catalog and sample retries, and stale consent. **Do not infer production readiness from the sandbox.** This sandbox run was not release evidence.
+
+### 2026-12-25: production release
+
+`bc35b96` reached master. [CI](https://github.com/thisyearnofear/onpoint/actions/runs/51691661931) and [API deployment](https://github.com/thisyearnofear/onpoint/actions/runs/51691662056) passed. Fly web release `v96` served the verified Daytona build; both machines were healthy. The public manifest and health endpoints returned 200, and the comparison assets matched the committed files byte for byte.
+
+Signed-out production checks at 1440×820 and 390×844 covered inspection, timing disclosure, all five garments, consent, switching photos, returning to the comparison and the listing's Save affordance. No horizontal overflow, render or wishlist submission. This was not another live provider test.
 
 ## Clothsy integration posture
 
@@ -123,7 +129,7 @@ Integration rules:
 - Give Clothsy real responsibility in the free/consumer fitting path when configured and when the garment input is compatible.
 - Preserve the paid/agent provider chain as existing behavior unless a separate measured decision changes it.
 - Keep provider selection invisible in the normal consumer UI. The shopper sees a fit preview, not infrastructure.
-- Make the judge path deterministically exercise Clothsy without requiring the judge to understand provider selection.
+- Make the saved judge path show a verified Clothsy result and identify the actual provider on new requests.
 - Document the exact Clothsy usage in the submission text and demo narration even if the consumer UI never says “Clothsy”.
 - Treat API credits as scarce: use idempotency, caching, representative demo garments, and measured evaluation runs.
 
@@ -175,43 +181,17 @@ The submission should disclose prior work and identify this hackathon slice as t
 - Free, consent-forward consumer/judge fitting path exercising Clothsy.
 - Payment and receipt progression redesigned so wallets, crypto, proofs, and agents are opt-in rather than exposed by default.
 - Ordinary completion paths preserved when crypto is absent or unwanted.
-- Provider outcome, latency, failure, and fallback telemetry measured for the evaluation set.
-- Judge-ready zero-tap path, screenshots, and 1–3 minute public demo video.
+- One measured production shirt case, with provider, timing, cache status and fallback outcome.
+- Direct judge link and screenshots. The public video is still pending.
 
-## Build order
+## Submission priorities
 
-Completed or already in motion:
+The signed-out release and first measurement are complete. The next work is evidence, not new payment features.
 
-1. **Provider foundation** — Clothsy API client, unit tests, result normalization, timeout/error mapping, idempotency, and cache keys that include the active provider chain.
-2. **Consent seam and first payment-legibility slice** — adult-photo consent is wired; the first receipt/payment simplification pass is in the working tree.
-
-Remaining priority order:
-
-1. **Live vertical slice** — complete for the first production render: key installed, API healthy, `model1-shirt` succeeded through the consumer proxy, one credit reconciled, evidence archived, and visual rubric scored. Cache existence was verified in Redis and cache-hit behavior was browser-verified; fallback behavior remains a verification task.
-2. **Judge-path production verification** — release a fresh standalone web bundle including `public/assets/htf26`, then verify the saved demo and consent path at desktop and mobile widths. Exercise failure and retry with mocks, not paid calls.
-3. **Evaluation evidence fill-in** — the fixed pairs, rubric, ledger, and credit-aware harness are scaffolded, and the smoke pair is complete. Run selected fixed pairs only within the approved credit budget, then fill visual rubric scores and failure notes honestly.
-4. **Bounded payment/receipt simplification** — finish only the legibility work that affects the judge action path. No new rails, identity system, payout work, negotiation surface, or payment mechanics.
-5. **Submission package** — start the Devpost draft before the product is finished; screenshots, public video, testing instructions, prior-work disclosure, fresh-browser/mobile verification, and submission by **2026-12-30 12:00 UTC**.
-
-## Demo emphasis
-
-The video should spend approximately:
-
-- 70% on discovery → upload/sample → live try-on → comparison/fit confidence;
-- 20% on effortless action/checkout;
-- 10% on optional verification or agent power.
-
-The payment redesign proves that the fitting room belongs to a real commerce product. It must not become a second product inside the video.
-
-Target spine, aiming for 90–120 seconds rather than the full three minutes:
-
-1. **0–8s:** open on the finished before/after and say the shopper problem in one sentence. No architecture, chain names, or provider names first.
-2. **8–35s:** inspect the saved comparison and show the real garment. Demonstrate live-mode consent without submitting; only show a live wait if there is a recording of an approved request.
-3. **35–65s:** reveal the result, compare against a second garment or the original photo, and state the fit guidance with its limitation.
-4. **65–85s:** open the exact listing and show the save option. Do not imply that stock, checkout or a sale was verified.
-5. **85–110s:** show the Clothsy proof for judges: live/rendered latency, provider outcome, evaluation set, and one honest failure/fallback note.
-
-Captions, voiceover, and screen state must agree. If a rendered result is cached or pre-generated, the narration and on-screen label must say so.
+1. **Show what changed.** A real integration is easy to miss in a platform tour. Start on the shirt, then show a genuine request changing a shopper's decision if a recording is approved. Keep the [judge guide](./hackthefashion/JUDGES.md) current rather than asking judges to read internal plans.
+2. **Measure usefulness.** Count neither requests nor cache hits as accuracy. Inspect each result against its product reference and original, record imperfections and get an independent first impression. Browser QA is not a user study.
+3. **Rehearse before spending.** Follow the [recording and cold-read checklist](./hackthefashion/submission.md). Verify publication rights, capture and recovery first. A recorded browser request and an evaluation CLI request would be two submissions; never run both for the same take.
+4. **Finish the package.** Add the public 1–3 minute video link to the README and judge guide only after signed-out playback works. Check repository access, screenshots, prior work, testing instructions and Devpost receipt by **2026-12-30 12:00 UTC**.
 
 ## Open implementation decisions
 

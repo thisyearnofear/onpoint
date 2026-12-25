@@ -1,5 +1,15 @@
 # OnPoint
 
+## HackTheFashion Global'26 — Judge Quickstart
+
+[Open the fitting room](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt) · [60-second walkthrough and evidence](docs/hackthefashion/JUDGES.md)
+
+Would you shortlist this shirt? Compare the original outfit with a **pre-generated Clothsy try-on**, inspect the sleeves and hem, then open the exact catalog listing. No login, wallet or new render is needed. A live fitting is a separate, consented action.
+
+[Measured result](docs/hackthefashion/evidence-ledger.json) · [Clothsy adapter](apps/api/lib/clothsy-tryon.js) · [What changed for the event](docs/hackthefashion/JUDGES.md#what-changed)
+
+---
+
 > **Dress to the theme. Get judged. Come back tomorrow.**
 
 OnPoint is a mobile-first fashion play space. The homepage is a **wardrobe studio**: a browsable gallery of prepared garments and AI outfit references with a clothes rack, on-model demos, pin-and-compare, and on-device saved picks. From there, **Runway** is the daily themed fit check judged by AI personas (Miranda, Edina, Shaft) — score paddles, a verdict, a shareable result, and "the fix" — and the fitting room handles personal try-on on your own photo.
