@@ -12,6 +12,17 @@ Would the blue shirt change the proportions of this outfit enough to make it wor
 |---|---|---|
 | ![Adult sample in graphic tee](../../apps/web/public/assets/1Model.png) | ![Boden blue short-sleeve shirt](./evidence/model1-shirt-garment-boden.png) | ![Same sample wearing the blue shirt](./evidence/model1-shirt-20261224-clothsy.jpg) |
 
+## Market context for the impact narrative
+
+Citable, third-party. Use in the Devpost impact section; do not inflate into performance claims about OnPoint itself.
+
+- 73% of online shoppers returned at least one clothing item in the past year because of fit; only 1% say their size is consistent across brands; 27% deliberately order multiple sizes to return the rest (Popsy Clothing, Fit Fix Report 2026, 1,813 UK shoppers + 273k Trustpilot reviews).
+- 67% of Gen Z online shoppers say fit assurance is the defining purchase factor; 50% abandon apparel purchases when sizing is uncertain; 60% are unlikely to shop with a retailer again after a return (True Fit, 1,000+ UK consumers, 2023).
+- Poor fit (43%) and inconsistent sizing (36%) are top purchase deterrents after cost and quality (Vogue Business, 687 US/UK readers, 2025).
+- Secondhand amplifies it: Depop/Vinted buyers cannot return at all and rely on manually requesting flat measurements from sellers, often ghosted or misinformed (iNews, "Nothing fits and no one replies", 2023). Retained as narrative evidence only — not a separate recruiting audience.
+
+Monetization framing: the shopper is the user, not the customer — fit assurance is a conversion factor shoppers expect free. The payer is the beneficiary of the outcome: retailers (affiliate commission on referred sales — the model the fashion content industry already runs on) and curators (per-sale commission through storefronts, OnPoint's existing architecture). Validation target: measured click-through plus documented shopper decisions, not new commerce features.
+
 ## Judge walkthrough
 
 1. Open the [fitting room](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt) signed out. The two photos compare a supplied adult sample and a **pre-generated** result. No request to render an image is necessary.
