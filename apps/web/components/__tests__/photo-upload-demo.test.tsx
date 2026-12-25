@@ -45,7 +45,7 @@ afterEach(() => {
 
 describe("PhotoUpload demo mode", () => {
   it("does not load the supplied sample before explicit adult-photo consent", () => {
-    render(<PhotoUpload onPhotoSelect={vi.fn()} demoMode demoSampleSrc="/assets/1Model.png" />);
+    render(<PhotoUpload onPhotoSelect={vi.fn()} demoMode demoSampleSrc="/assets/htf26/synth-model-1.jpg" />);
 
     expect(screen.getByText(/Adult photo consent/)).toBeTruthy();
     expect(screen.getByText(/shows an adult who agreed/)).toBeTruthy();
@@ -55,11 +55,11 @@ describe("PhotoUpload demo mode", () => {
 
   it("auto-loads the supplied demo sample once consent is checked", async () => {
     const onPhotoSelect = vi.fn();
-    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/1Model.png" />);
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/htf26/synth-model-1.jpg" />);
 
     fireEvent.click(screen.getByRole("checkbox"));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/assets/1Model.png"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/assets/htf26/synth-model-1.jpg"));
     await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
     expect(checkPhoto).toHaveBeenCalledTimes(1);
 
@@ -95,22 +95,22 @@ describe("PhotoUpload demo mode", () => {
     // The user can still pick a sample explicitly.
     fireEvent.click(screen.getByRole("button", { name: /Model 2/ }));
     await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
-    expect(fetchMock).toHaveBeenCalledWith("/assets/2Model.png");
+    expect(fetchMock).toHaveBeenCalledWith("/assets/htf26/synth-model-2.jpg");
   });
 
   it("auto-loads only the supplied demo sample, not a guessed fallback", async () => {
     const onPhotoSelect = vi.fn();
-    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/2Model.png" />);
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/htf26/synth-model-2.jpg" />);
 
     fireEvent.click(screen.getByRole("checkbox"));
     await waitFor(() => expect(onPhotoSelect).toHaveBeenCalledTimes(1));
-    expect(fetchMock).toHaveBeenCalledWith("/assets/2Model.png");
+    expect(fetchMock).toHaveBeenCalledWith("/assets/htf26/synth-model-2.jpg");
   });
 
   it("shows a retryable error when the sample fetch fails, and retry succeeds", async () => {
     const onPhotoSelect = vi.fn();
     fetchMock.mockResolvedValueOnce({ ok: false, status: 404, blob: async () => new Blob() });
-    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/1Model.png" />);
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/htf26/synth-model-1.jpg" />);
 
     fireEvent.click(screen.getByRole("checkbox"));
     await screen.findByText("Sample photo did not load");
@@ -131,7 +131,7 @@ describe("PhotoUpload demo mode", () => {
     checkPhoto.mockImplementation(
       () => new Promise((resolve) => { resolveCheck = resolve; }),
     );
-    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/1Model.png" />);
+    render(<PhotoUpload onPhotoSelect={onPhotoSelect} demoMode demoSampleSrc="/assets/htf26/synth-model-1.jpg" />);
 
     fireEvent.click(screen.getByRole("checkbox"));
     await waitFor(() => expect(checkPhoto).toHaveBeenCalledTimes(1));

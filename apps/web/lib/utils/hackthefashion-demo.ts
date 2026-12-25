@@ -46,13 +46,21 @@ export const HACKTHEFASHION_DEMO_GARMENTS: HackTheFashionDemoGarment[] = [
   },
 ];
 
+// AI-generated synthetic adults (flux-dev via Replicate, 2026-12-25) — no real
+// person depicted, no likeness consent required. Provenance: docs/hackthefashion/synthetic-model-provenance.json
 export const HACKTHEFASHION_DEMO_SAMPLES: HackTheFashionDemoSample[] = [
-  { key: "model-1", src: "/assets/1Model.png", label: "Demo model 1" },
-  { key: "model-2", src: "/assets/2Model.png", label: "Demo model 2" },
-  { key: "model-3", src: "/assets/3Model.png", label: "Demo model 3" },
+  { key: "model-1", src: "/assets/htf26/synth-model-1.jpg", label: "Demo model 1" },
+  { key: "model-2", src: "/assets/htf26/synth-model-2.jpg", label: "Demo model 2" },
+  { key: "model-3", src: "/assets/htf26/synth-model-3.jpg", label: "Demo model 3" },
 ];
 
+// available: false — the 2026-12-24 shirt render was retired on 2026-12-25 because the
+// original demo photo's provenance (and therefore the depicted person's consent) could not
+// be verified. The comparison stays hidden until it is re-rendered against a synthetic
+// model; see docs/hackthefashion/synthetic-model-provenance.json. The retired metadata is
+// kept here only so the shape typechecks; none of it is displayed while available is false.
 export const SAVED_FITTING = {
+  available: false,
   garment: demoGarmentForKey("shirt"),
   original: HACKTHEFASHION_DEMO_SAMPLES[0]!.src,
   result: "/assets/htf26/model1-shirt-20261224-clothsy.jpg",

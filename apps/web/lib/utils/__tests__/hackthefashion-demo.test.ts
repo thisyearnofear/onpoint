@@ -28,11 +28,11 @@ describe("HackTheFashion demo deep link config", () => {
   });
 
   it("uses a public sample URL only on a production HTTPS origin", () => {
-    expect(demoPhotoDataOverride("/assets/1Model.png", "https://onpoint.trustfall.xyz")).toBe(
-      "https://onpoint.trustfall.xyz/assets/1Model.png",
+    expect(demoPhotoDataOverride("/assets/htf26/synth-model-1.jpg", "https://onpoint.trustfall.xyz")).toBe(
+      "https://onpoint.trustfall.xyz/assets/htf26/synth-model-1.jpg",
     );
-    expect(demoPhotoDataOverride("/assets/1Model.png", "http://localhost:3000")).toBeUndefined();
-    expect(demoPhotoDataOverride("/assets/1Model.png", "https://localhost:3000")).toBeUndefined();
-    expect(demoPhotoDataOverride("/assets/1Model.png", null)).toBeUndefined();
+    expect(demoPhotoDataOverride("/assets/htf26/synth-model-1.jpg", "http://localhost:3000")).toBeUndefined();
+    expect(demoPhotoDataOverride("/assets/htf26/synth-model-1.jpg", "https://localhost:3000")).toBeUndefined();
+    expect(demoPhotoDataOverride("/assets/htf26/synth-model-1.jpg", null)).toBeUndefined();
   });
 });

@@ -1,0 +1,42 @@
+{
+  "summary": "HackTheFashion demo models are AI-generated fictional adults. No real person is depicted or referenced. Generated 2026-12-25 to replace earlier demo photos whose provenance (Unsplash vs AI-generated) could not be verified.",
+  "retired": "The previous demo photos (/assets/1Model.png, 2Model.png, 3Model.png) and the first shirt render that used model-1 are withdrawn from evaluation evidence; the shirt comparison will be re-rendered against synth-model-1.",
+  "models": [
+    {
+      "file": "model-a-candidate1.png",
+      "concept": "model-a",
+      "prompt": "Full-body studio photograph of a 27-year-old East Asian woman, standing straight and front-facing, head to toe fully visible with a small margin below the shoes. She wears a plain fitted white crew-neck t-shirt, simple straight-leg mid-blue jeans, and plain white sneakers. Arms relaxed at her sides, calm neutral expression, looking at the camera. Seamless light warm-grey studio backdrop, soft even lighting, photorealistic, natural skin texture, sharp focus, 85mm lens. Vertical portrait composition.",
+      "apiModel": "black-forest-labs/flux-dev",
+      "generationHost": "replicate.com",
+      "bytes": 736079,
+      "generatedAt": "2026-12-25T04:24:00Z",
+      "note": "AI-generated fictional person via Replicate FLUX image API. No real person depicted or referenced. Generated for HackTheFashion demo use.",
+      "deployedAs": "/assets/htf26/synth-model-1.jpg",
+      "deployedFormat": "jpeg q87, metadata stripped"
+    },
+    {
+      "file": "model-b-candidate1.png",
+      "concept": "model-b",
+      "prompt": "Full-body studio photograph of a 32-year-old Black woman, standing straight and front-facing, head to toe fully visible with a small margin below the shoes. She wears a plain fitted heather-grey crew-neck t-shirt, simple straight-leg black jeans, and plain black sneakers. Arms relaxed at her sides, calm neutral expression, looking at the camera. Seamless light warm-grey studio backdrop, soft even lighting, photorealistic, natural skin texture, sharp focus, 85mm lens. Vertical portrait composition.",
+      "apiModel": "black-forest-labs/flux-dev",
+      "generationHost": "replicate.com",
+      "bytes": 662052,
+      "generatedAt": "2026-12-25T04:29:01.210247Z",
+      "note": "AI-generated fictional person via Replicate FLUX image API. No real person depicted or referenced. Generated for HackTheFashion demo use.",
+      "deployedAs": "/assets/htf26/synth-model-2.jpg",
+      "deployedFormat": "jpeg q87, metadata stripped"
+    },
+    {
+      "file": "model-c-candidate1.png",
+      "concept": "model-c",
+      "prompt": "Full-body studio photograph of a 29-year-old Latino man, standing straight and front-facing, head to toe fully visible with a small margin below the shoes. He wears a plain fitted white crew-neck t-shirt, simple straight-leg mid-blue jeans, and plain grey sneakers. Arms relaxed at his sides, calm neutral expression, looking at the camera. Seamless light warm-grey studio backdrop, soft even lighting, photorealistic, natural skin texture, sharp focus, 85mm lens. Vertical portrait composition.",
+      "apiModel": "black-forest-labs/flux-dev",
+      "generationHost": "replicate.com",
+      "bytes": 630648,
+      "generatedAt": "2026-12-25T04:30:11.838994Z",
+      "note": "AI-generated fictional person via Replicate FLUX image API. No real person depicted or referenced. Generated for HackTheFashion demo use.",
+      "deployedAs": "/assets/htf26/synth-model-3.jpg",
+      "deployedFormat": "jpeg q87, metadata stripped"
+    }
+  ]
+}

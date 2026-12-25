@@ -5,25 +5,25 @@
   "samples": {
     "model-1": {
       "label": "Demo model 1",
-      "url": "https://onpoint.trustfall.xyz/assets/1Model.png",
-      "consentBasis": "Supplied evaluation asset; adult demo photo; evaluation use only"
+      "url": "https://onpoint.trustfall.xyz/assets/htf26/synth-model-1.jpg",
+      "consentBasis": "AI-generated synthetic adult (flux-dev via Replicate, 2026-12-25); no real person depicted; provenance in docs/hackthefashion/synthetic-model-provenance.json"
     },
     "model-2": {
       "label": "Demo model 2",
-      "url": "https://onpoint.trustfall.xyz/assets/2Model.png",
-      "consentBasis": "Supplied evaluation asset; adult demo photo; evaluation use only"
+      "url": "https://onpoint.trustfall.xyz/assets/htf26/synth-model-2.jpg",
+      "consentBasis": "AI-generated synthetic adult (flux-dev via Replicate, 2026-12-25); no real person depicted; provenance in docs/hackthefashion/synthetic-model-provenance.json"
     },
     "model-3": {
       "label": "Demo model 3",
-      "url": "https://onpoint.trustfall.xyz/assets/3Model.png",
-      "consentBasis": "Supplied evaluation asset; adult demo photo; evaluation use only"
+      "url": "https://onpoint.trustfall.xyz/assets/htf26/synth-model-3.jpg",
+      "consentBasis": "AI-generated synthetic adult (flux-dev via Replicate, 2026-12-25); no real person depicted; provenance in docs/hackthefashion/synthetic-model-provenance.json"
     }
   },
   "garments": {
     "shirt": {
       "curatorSlug": "channel3",
       "listingId": "a5a3c4cc-d672-42df-99c2-b4eb774f4bbb",
-      "title": "Boden — Double Cloth Shirt",
+      "title": "Boden \u2014 Double Cloth Shirt",
       "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/a5a3c4cc-d672-42df-99c2-b4eb774f4bbb.webp",
       "retailDomain": "us.boden.com",
       "category": "shirts-2",
@@ -33,7 +33,7 @@
     "jersey": {
       "curatorSlug": "channel3",
       "listingId": "c114d46c-b4f6-466f-bcfc-45b49d88a656",
-      "title": "Picture — Everywhere Football Jersey",
+      "title": "Picture \u2014 Everywhere Football Jersey",
       "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/c114d46c-b4f6-466f-bcfc-45b49d88a656.webp",
       "retailDomain": "picture-organic-clothing.com",
       "category": "soccer-uniforms",
@@ -43,7 +43,7 @@
     "dress": {
       "curatorSlug": "channel3",
       "listingId": "60e4f7dd-bdba-4c0a-98d6-713c4fef0cb2",
-      "title": "Akris — abstract-print silk dress",
+      "title": "Akris \u2014 abstract-print silk dress",
       "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/60e4f7dd-bdba-4c0a-98d6-713c4fef0cb2.webp",
       "retailDomain": "farfetch.com",
       "category": "dresses",
@@ -53,7 +53,7 @@
     "hoodie": {
       "curatorSlug": "channel3",
       "listingId": "9bacc700-4332-4f7f-be50-a210a7690284",
-      "title": "Katin — Katin Peaks II Hood",
+      "title": "Katin \u2014 Katin Peaks II Hood",
       "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/9bacc700-4332-4f7f-be50-a210a7690284.webp",
       "retailDomain": "hansensurf.com",
       "category": "hoodies-3",
@@ -63,7 +63,7 @@
     "jacket": {
       "curatorSlug": "channel3",
       "listingId": "42811725-4f25-4be3-af97-398cb32d7f88",
-      "title": "Marine Layer — Glenn Wax Canvas Bomber",
+      "title": "Marine Layer \u2014 Glenn Wax Canvas Bomber",
       "imageUrl": "https://api.onpoint.famile.xyz/digital-garments/42811725-4f25-4be3-af97-398cb32d7f88.webp",
       "retailDomain": "marinelayer.com",
       "category": "bomber-jackets-2",

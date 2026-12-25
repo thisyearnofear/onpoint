@@ -41,21 +41,23 @@ export function TryOnPanel(props: TryOnPanelProps) {
     (!props.deepLinkItem || props.deepLinkItem === SAVED_FITTING.garment.listingId) &&
     (!props.deepLinkFrom || props.deepLinkFrom === SAVED_FITTING.garment.curatorSlug);
 
-  if (isShirt && !live) return <SavedFitting onStart={() => setLive(true)} />;
+  if (isShirt && !live && SAVED_FITTING.available) return <SavedFitting onStart={() => setLive(true)} />;
 
   return (
     <>
       <div className="mb-4">
         {isShirt ? (
-          <button
-            type="button"
-            onClick={() => setLive(false)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to saved comparison
-          </button>
-        ) : (
+          SAVED_FITTING.available ? (
+            <button
+              type="button"
+              onClick={() => setLive(false)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to saved comparison
+            </button>
+          ) : null
+        ) : SAVED_FITTING.available ? (
           <a
             href="/lab/try-on?demo=htf26&garment=shirt"
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground hover:bg-muted"
@@ -63,7 +65,7 @@ export function TryOnPanel(props: TryOnPanelProps) {
             <Camera className="h-4 w-4" />
             View saved shirt comparison
           </a>
-        )}
+        ) : null}
       </div>
       <LiveTryOnPanel {...props} />
     </>

@@ -27,10 +27,11 @@ function CheckIcon({ status }: { status: QualityCheck["status"] }) {
   return <XCircle className="h-3.5 w-3.5 text-error" />;
 }
 
+// Synthetic AI-generated adults — see lib/utils/hackthefashion-demo.ts for provenance.
 const SAMPLE_PHOTOS = [
-  { src: "/assets/1Model.png", label: "Model 1" },
-  { src: "/assets/2Model.png", label: "Model 2" },
-  { src: "/assets/3Model.png", label: "Model 3" },
+  { src: "/assets/htf26/synth-model-1.jpg", label: "Model 1" },
+  { src: "/assets/htf26/synth-model-2.jpg", label: "Model 2" },
+  { src: "/assets/htf26/synth-model-3.jpg", label: "Model 3" },
 ];
 
 export function PhotoUpload({
@@ -209,7 +210,7 @@ export function PhotoUpload({
           <div className="mt-4">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span>{demoMode ? "Supplied demo photos:" : "No photo? Try a sample:"}</span>
+              <span>{demoMode ? "Supplied demo photos — AI-generated, no real person:" : "No photo? Try a synthetic sample:"}</span>
             </div>
             <div className="flex gap-2">
               {SAMPLE_PHOTOS.map((sample) => (

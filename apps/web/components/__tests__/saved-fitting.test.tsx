@@ -56,6 +56,45 @@ beforeEach(() => {
 });
 
 describe("TryOnPanel demo saved fitting", () => {
+  // The archive-backed tests dormant while SAVED_FITTING.available is false (the retired
+  // render pending a synthetic-model re-render) reactivate automatically when it flips back.
+  if (!SAVED_FITTING.available) {
+    it("opens the live room directly while the archived comparison is retired", async () => {
+      render(<TryOnPanel demoMode onDismissDeepLink={vi.fn()} />);
+
+      expect(screen.queryByText(/Pre-generated with Clothsy/)).toBeNull();
+      expect(screen.queryByRole("button", { name: /Start a live fitting/ })).toBeNull();
+      expect(screen.getByTestId("live-try-on")).toBeTruthy();
+      await waitFor(() => expect(resolveStorefrontTryOnSelections).toHaveBeenCalled());
+    });
+
+    it("never substitutes the archive for non-demo views", () => {
+      render(
+        <TryOnPanel
+          deepLinkFrom={SAVED_FITTING.garment.curatorSlug}
+          deepLinkItem={SAVED_FITTING.garment.listingId}
+          onDismissDeepLink={vi.fn()}
+        />,
+      );
+      expect(screen.queryByText(/Pre-generated with Clothsy/)).toBeNull();
+      expect(screen.getByTestId("live-try-on")).toBeTruthy();
+    });
+
+    it("offers no saved-comparison links while the archive is retired", () => {
+      render(
+        <TryOnPanel
+          demoMode
+          deepLinkFrom={SAVED_FITTING.garment.curatorSlug}
+          deepLinkItem="c114d46c-b4f6-466f-bcfc-45b49d88a656"
+          onDismissDeepLink={vi.fn()}
+        />,
+      );
+      expect(screen.queryByRole("link", { name: /View saved shirt comparison/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Back to saved comparison/ })).toBeNull();
+    });
+    return;
+  }
+
   it("shows the archived comparison read-only — no resolver call, no live mount, even when zoom toggled", () => {
     render(<TryOnPanel demoMode onDismissDeepLink={vi.fn()} />);
 
