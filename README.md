@@ -4,6 +4,8 @@
 
 [Open the fitting room](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt) · [60-second walkthrough and evidence](docs/hackthefashion/JUDGES.md)
 
+> **Status — 25 Dec 2026:** the saved comparison is temporarily hidden while it is re-rendered against a synthetic demo model (the original photos could not be rights-verified; see [provenance](docs/hackthefashion/synthetic-model-provenance.json)). The re-render is queued behind Clothsy's provider outage; the deadline is officially extended to 21 Jan 2027. The live fitting flow is fully usable signed-out.
+
 Would you shortlist this shirt? Compare the original outfit with a **pre-generated Clothsy try-on**, inspect the sleeves and hem, then open the exact catalog listing. No login, wallet or new render is needed. A live fitting is a separate, consented action.
 
 [Measured result](docs/hackthefashion/evidence-ledger.json) · [Clothsy adapter](apps/api/lib/clothsy-tryon.js) · [What changed for the event](docs/hackthefashion/JUDGES.md#what-changed)

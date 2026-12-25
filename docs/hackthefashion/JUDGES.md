@@ -1,5 +1,7 @@
 # OnPoint | Try-On Commerce
 
+> **Status — 25 Dec 2026:** the saved comparison described below is temporarily hidden while it is re-rendered against an AI-generated synthetic demo model — the original photos could not be rights-verified, so the entire chain was retired and regenerated ([provenance](synthetic-model-provenance.json)). The re-render is queued behind the Clothsy provider outage announced by the organizers on 25 Dec. Everything else in this walkthrough — consent, samples, garments, listing, wait states — is live now. The measurements quoted are from the retired first render and remain as historical fact until refreshed.
+
 [Open the signed-out fitting room](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt)
 
 ## In one minute

@@ -37,6 +37,13 @@ psql "$NEON" -f -' < packages/db/migrations/<file>.sql
 
 **Incident record (2026-11-03):** migration `0011_listing_attributes` (nullable jsonb `listings.attributes`) was pushed before being applied, causing HTTP 500 on storefront/looks/outfit responses that selected the column. Resolved by applying it the same day; the prod migration ledger now ends at 0011.
 
+## Daytona sandbox notes (verification environment)
+
+- **Persistent sandboxes auto-pause after ~300s idle** — `--persistent` survives stop/start but the platform pauses on idle regardless. `daytona sandbox resume` restores processes and memory (a static file server survives). Budget a resume round-trip into every sandbox step, and keep the box busy during long operations.
+- **The `node22` image is minimal:** no `python3`, `curl`, `wget` or `ps`. Use node one-liners for HTTP checks and serve static files with a 10-line `node` server, not `python3 -m http.server`.
+- **Public preview URLs for pre-deploy fetches:** `daytona sandbox port expose <id> <port> --public` mints a credential-free URL. The production API's image fetcher requires HTTPS on the default port with a correct `image/*` content-type and no redirects — the preview URL qualifies, so renders can run against not-yet-deployed assets. Verify byte-identity with sha256 and record the mapping in the evidence ledger.
+- **Non-persistent sandboxes can vanish entirely** (not just pause) — never let one be the only copy of build output; pull artifacts back to the Mac promptly.
+
 ## Web (Fly.io, app `onpoint`)
 
 - Next.js standalone on Fly app **`onpoint`** — `onpoint.fly.dev`, served at `onpoint.trustfall.xyz`, 2 machines in `fra`.
