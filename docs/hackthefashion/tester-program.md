@@ -43,3 +43,9 @@ Statuses: recruited → screened → interviewed → demo-pending → demo-done.
 ## Recruitment copy — approved versions live here after posting
 
 Log each post with date, community and exact copy below.
+
+### 2026-12-25 — r/alphaandbetausers (as u/papalish)
+
+Post: https://old.reddit.com/r/alphaandbetausers/comments/1ytdjmj/web_beta_onpoint_see_clothes_on_your_own_photo/
+Title: `[Web, Beta] OnPoint — see clothes on your own photo before you buy`
+Angle: Christmas-personal fit-return frustration; two asks (10-min async interview, first impressions of the flow); explicit do-not-Generate note during the provider outage; reciprocity offered. Link included per community rules.
