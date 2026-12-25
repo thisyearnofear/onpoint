@@ -961,15 +961,22 @@ async function buildGeneratedOutfitImageResponse({ data, provider, tier = 'paid'
         ];
 
         if (personDescription) {
-          const tipsResponse = await generateText({
-            prompt: `Styling tips for this image-conditioned virtual try-on: ${personDescription} wearing ${outfitDescription}. Return JSON: [{"text": "...", "action": {...}}]`,
-            provider,
-            geminiModel: 'gemini-3.1-flash-lite-preview',
-            openaiModel: 'gpt-4o',
-          });
-          const parsed = extractStructuredStylingTips(tipsResponse.text || '');
-          stylingTips = parsed.textTips;
-          structuredTips = parsed.structuredTips;
+          try {
+            const tipsResponse = await generateText({
+              prompt: `Styling tips for this image-conditioned virtual try-on: ${personDescription} wearing ${outfitDescription}. Return JSON: [{"text": "...", "action": {...}}]`,
+              provider,
+              geminiModel: 'gemini-3.1-flash-lite-preview',
+              openaiModel: 'gpt-4o',
+            });
+            const parsed = extractStructuredStylingTips(tipsResponse.text || '');
+            stylingTips = parsed.textTips;
+            structuredTips = parsed.structuredTips;
+          } catch {
+            logger.warn('Using default tips for completed Clothsy render', {
+              component: 'virtual-tryon',
+              clothsyTryonId: clothsy.tryonId,
+            });
+          }
         }
 
         const result = {

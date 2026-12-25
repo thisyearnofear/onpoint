@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const require = createRequire(import.meta.url);
 const router = require('./ai-virtual-tryon');
 const geminiTryon = require('../lib/gemini-tryon');
+const sandbase = require('../lib/sandbase');
 
 const VALID_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -418,6 +419,35 @@ PERSONALIZATION:
       title: 'Linen shirt',
       consent: true,
     });
+  });
+
+  it('keeps a completed Clothsy image when optional styling is unavailable', async () => {
+    process.env.CLOTHSY_API_KEY = 'clothsy-test-key';
+    vi.spyOn(sandbase, 'client').mockReturnValue(null);
+    vi.spyOn(router.engine.clothsyTryon, 'tryOn').mockResolvedValue({
+      renderUrl: 'https://clothsy.example/result.jpg',
+      tryonId: 'done',
+    });
+
+    const result = await router.__test.buildGeneratedOutfitImageResponse({
+      provider: 'sandbase',
+      tier: 'free',
+      data: {
+        personDescription: 'Adult sample',
+        photoData: VALID_PNG,
+        tryOnConsent: true,
+        items: [{ name: 'Shirt', imageUrl: VALID_PNG }],
+      },
+    });
+
+    expect(result).toMatchObject({
+      provider: 'clothsy-ai',
+      generatedImage: 'https://clothsy.example/result.jpg',
+      clothsyTryonId: 'done',
+      fallbackReason: null,
+    });
+    expect(result.stylingTips[0]).toMatch(/Compare the rendered garment/);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('does not send the photo to Clothsy without explicit consent and preserves the Venice path', async () => {
