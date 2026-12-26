@@ -145,7 +145,7 @@ const nextConfig = {
       // generation prerenders Next's error shell as a 200, which a crawler
       // reads as the page still existing. A config entry is a real 308.
       { source: '/style-guide', destination: '/about', permanent: true },
-      { source: '/runway/tiktok', destination: '/runway?src=tiktok&camp=breakthefeed&creative=comment-example', permanent: false },
+      { source: '/runway/tiktok', destination: '/runway?src=tiktok&camp=breakthefeed&creative=trends-died', permanent: false },
       // Pricing folded into /developers — agents, not consumers, are the
       // audience (consumers never see prices).
       { source: '/pricing', destination: '/developers#pricing', permanent: true },
