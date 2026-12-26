@@ -12,7 +12,7 @@
  * The key is not a secret — it ships in the page source of every entry.
  * An empty key disables the integration entirely (no script, no events).
  */
-export const BREAK_THE_FEED_KEY = "";
+export const BREAK_THE_FEED_KEY = "52430954e72041529a40e0108a1062b6";
 
 export const BREAK_THE_FEED_BADGE_SRC = "https://api.mindcase.co/badge.js";
 
