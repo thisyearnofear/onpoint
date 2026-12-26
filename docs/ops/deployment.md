@@ -95,3 +95,35 @@ PayPal money loop: after a capture, the API pays the seller share over
 Unset or a failed call leaves `payout.status: pending_reconciliation`; the sale
 never fails on payout. Set it to the sandbox "seller" personal account email
 for the hackathon demo, then `pm2 reload onpoint-api --update-env`.
+
+## Web deploy runbook (sprite-built, learned 24–26 Dec 2026)
+
+The Next.js production build is too heavy for the operator laptop (and Fly/Depot
+remote builders OOM on the ag-studio compile), so the web deploy is:
+**build on a disposable sprite, stage the tarball locally, `fly deploy`.**
+
+1. `sprite create onpoint-web-build-<slug>` (destroy it after; verify with `sprite list` —
+   only long-lived sprites should survive).
+2. Push the source: `git ls-files | tar czf /tmp/onpoint-src.tar.gz -T -` then
+   `sprite file push -s <name> /tmp/onpoint-src.tar.gz /tmp/onpoint-src.tar.gz`.
+   (~35MB; media/videos are gitignored so they never enter the tarball.)
+3. On the sprite: extract, then install pnpm — **`npm install -g pnpm` fails**
+   (the node prefix is root-owned); use the static binary instead:
+   `curl -fsSL https://github.com/pnpm/pnpm/releases/download/v10.10.0/pnpm-linuxstatic-x64 -o ~/.local/bin/pnpm && chmod +x ~/.local/bin/pnpm`.
+4. `pnpm install --frozen-lockfile` (~41s), then `pnpm build` with the
+   `NEXT_PUBLIC_*` env from `fly.web.toml`'s `[build.args]` exported inline
+   (build-time inlining — fly secrets do not cover these). Full monorepo build
+   via turbo is fine (~4–5 min on a sprite).
+5. Stage the standalone output exactly as `Dockerfile.prebuilt`'s header
+   describes, tar it as `web-dist.tar.gz`, `sprite file pull` it back to
+   `build/prebuilt/web-dist.tar.gz`, then `fly deploy -c fly.web.toml`.
+   Destroy the sprite and delete both tarballs afterwards (51MB each — this
+   Mac is disk-short).
+6. Verify: `curl -sI` the affected routes — use headers only, never click
+   through campaign URLs in a real browser after deploy, because the landing
+   capture writes attribution analytics (use `source=verification` if the
+   capture chain itself needs exercising).
+
+Gotcha of record: git pushes to `thisyearnofear/onpoint` 403 for both the
+`sneldao` and `udirobert` gh accounts — only the **`thisyearnofear`** gh account
+has write access (`gh auth switch --user thisyearnofear`).

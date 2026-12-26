@@ -1,9 +1,46 @@
 # Break the Feed — Mindcase contest assessment
 
-> Status: **implementation in progress, not yet a committed entry** (23 Dec 2026).
+> Status: **joined 26 Dec 2026; submission staged, window opens ~08:00 UTC 26 Dec** (midnight PT).
+> Entry: **OnPoint Runway — Dress the Trend**, link `https://onpoint.trustfall.xyz/runway`.
+> Submission copy, demo-video script and evidence appendix live in `media/break-the-feed/SUBMISSION.md`.
 > Product strategy remains owned by [STRATEGY.md](./STRATEGY.md); this document only translates the contest mechanics into a bounded consumer-growth experiment.
 
 Contest: <https://mindcase.co/break-the-feed>. The tool must use Mindcase APIs, submissions run **26 Dec 2026 → 17 Jan 2027 11:59 PM PT**, winners are announced **25 Jan**, and the public tool must stay live until then. The top ten tools are ranked by verified real users. Bots, fake accounts and paid or rewarded sign-ups are disqualified. One entry per person or team.
+
+## The badge is the counting mechanism (critical, learned 26 Dec 2026)
+
+The submission itself is only a public link (sign in with X; editable until the deadline).
+**Users are counted by the Mindcase badge, not by our analytics** — and only users after
+the badge is live count. The badge is therefore the critical path of the whole contest,
+ahead of any distribution work.
+
+Reverse-engineered mechanics (from the published `https://api.mindcase.co/badge.js` and
+the contest page chunks):
+
+```html
+<script src="https://api.mindcase.co/badge.js" data-key="<entry-key>" defer></script>
+```
+
+- renders a small fixed bottom-right "Built with Mindcase" iframe; player identity is
+  kept in the *tool's* localStorage (Safari forgets embedded-frame storage)
+- `window.mindcase.start()` — call when someone **starts the main action**
+- `window.mindcase.finish()` — call when they **get their result**
+- Mindcase's user definition: "a real person who starts your tool's main action and
+  gets a result. Each person counts once, with or without a login. Opening the page
+  isn't enough."
+- the badge runs a bot check and stores a scrambled IP — must be disclosed in the
+  privacy notice (done in `apps/web/app/privacy/page.tsx`)
+- testable on localhost: the browser console shows what the badge received, and
+  nothing counts there
+- the entry key is issued only after submitting (X OAuth at
+  `/api/break-the-feed/x/login`); the submit link renders only when
+  `/api/break-the-feed/me` returns `window: "open"`
+
+Integration status: fully wired ahead of the key in PR #39 — badge script on the
+Runway layout (`/runway`, `/runway/play`, `/runway/r/[roundId]`), `mindcaseStart()`
+on round creation, `mindcaseFinish()` on verdict, key constant in
+`apps/web/lib/break-the-feed.ts` (empty = integration inert). Remaining: fill the key
+after submitting, merge, deploy, verify the iframe + events in production.
 
 ## Verdict
 
