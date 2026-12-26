@@ -90,6 +90,11 @@ export default function PrivacyPage() {
               <li>Cloudflare — for CDN and website security</li>
               <li>Stripe — for payment processing (if applicable)</li>
               <li>Affiliate networks (Skimlinks, ShareASale) — for commission tracking</li>
+              <li>
+                Mindcase — the Runway game carries a Mindcase contest badge that counts
+                unique players; it runs a bot check and stores a scrambled (hashed) IP
+                address for that purpose
+              </li>
             </ul>
           </section>
 

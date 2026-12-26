@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { StylistPersona } from "@repo/ai-client";
 import { imageFileToJpegDataUrl, runwayPlayerId } from "../../../lib/utils/runway";
+import { mindcaseFinish, mindcaseStart } from "../../../lib/break-the-feed";
 import { acquisitionFromSearchParams, captureRunwayAcquisition, readStoredRunwayAcquisition } from "../../../lib/utils/runway-acquisition";
 import { sampleById } from "../../../lib/runway-samples";
 import { useRunwayHistory } from "../../../lib/stores/runway-history-store";
@@ -94,6 +95,7 @@ export function useRunwayRound() {
       refSent.current = true;
       setJudge(judgeKey);
       setStage("round");
+      mindcaseStart();
     } catch {
       setStage("error");
     } finally {
@@ -165,6 +167,7 @@ export function useRunwayRound() {
         reveal(() => {
           setResult(r);
           setStage("result");
+          mindcaseFinish();
         });
       } else {
         reveal(() => {
