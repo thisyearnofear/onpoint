@@ -7,6 +7,24 @@
 
 Contest: <https://mindcase.co/break-the-feed>. The tool must use Mindcase APIs, submissions run **26 Dec 2026 → 17 Jan 2027 11:59 PM PT**, winners are announced **25 Jan**, and the public tool must stay live until then. The top ten tools are ranked by verified real users. Bots, fake accounts and paid or rewarded sign-ups are disqualified. One entry per person or team.
 
+## Contest rules that shape operations (verified on the page 26 Dec)
+
+- **Keep it live:** the tool must stay up and public until winners are announced
+  **Jan 25** — no breaking deploys to /runway for the whole window; treat the
+  runway surfaces as frozen-critical infrastructure and test changes on preview
+  deploys first.
+- **One entry per person/team**, editable until Jan 17 11:59 PM PT.
+- **Anti-fraud:** bots, fake accounts, and paid/rewarded sign-ups are
+  disqualified — no incentivized traffic, no paid UA. Organic distribution only.
+  Mindcase verifies every count at the end ("live count" on the leaderboard is
+  unverified).
+- **Badge coverage:** the badge must show on every page of the tool's main
+  action — for Runway that is the /runway tree (landing, play, result), which
+  the layout integration covers.
+- **Developer testing:** when verifying the badge post-deploy, inspect network
+  events rather than playing many full rounds — keep self-play minimal so the
+  count stays clean for verification.
+
 ## The badge is the counting mechanism (critical, learned 26 Dec 2026)
 
 The submission itself is only a public link (sign in with X; editable until the deadline).
