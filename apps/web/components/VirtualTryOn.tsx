@@ -23,6 +23,7 @@ import { SafeImage } from "./SafeImage";
 import { Busy, ErrorState, Spinner, StagedWait } from "./state";
 import { CANVAS_ITEMS } from "@onpoint/shared-types";
 import type { TryOnSelection } from "../lib/utils/try-on-selection";
+import { selectedStorefrontListing } from "../lib/utils/try-on-selection";
 import { isHackTheFashionDemo, HACKTHEFASHION_DEMO_SAMPLES } from "../lib/utils/hackthefashion-demo";
 import {
   trackTryOnGarmentSelected,
@@ -1031,10 +1032,11 @@ export function VirtualTryOn({
                             }
                           }}
                           similarPhysicalItems={similarPhysicalItems}
-                          sourceListing={{
-                            curatorSlug: selectedTryOnItem?.curator?.slug ?? initialCuratorSlug,
-                            listingId: selectedTryOnItem?.id,
-                          }}
+                          sourceListing={selectedStorefrontListing(
+                            selectedGarment,
+                            selectedTryOnItem,
+                            demoMode ? undefined : initialCuratorSlug,
+                          )}
                           payPhotoData={selectedPhotoData}
                           demoMode={demoMode}
                         />
@@ -1082,7 +1084,7 @@ export function VirtualTryOn({
                             Demo fitting room ready
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Choose a garment, then request a try-on. Our first live result took about 40 seconds. Visual guidance, not sizing certainty.
+                            Choose a garment and open its listing without generating. A try-on is a visual guide, not a size prediction.
                           </p>
                         </div>
                         <GarmentPicker
@@ -1091,6 +1093,7 @@ export function VirtualTryOn({
                           onSelectGarment={selectGarment}
                           onGenerateTryOn={handleGenerateTryOn}
                           tryOnLoading={tryOnLoading}
+                          demoMode={demoMode}
                         />
                       </div>
                     )}

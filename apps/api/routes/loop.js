@@ -18,6 +18,10 @@ const logger = require('../lib/logger');
 
 const router = express.Router();
 
+// Demo fitting-room listing affordances — shown/click only; never an
+// affiliate click, wishlist or sale claim.
+const FITTING_EVENTS = new Set(['fitting_listing_shown', 'fitting_listing_click']);
+
 const EVENT_TYPES = new Set([
   'invite_opened', 'invite_rendered',
   'couple_card_created', 'couple_card_viewed',
@@ -31,6 +35,7 @@ const EVENT_TYPES = new Set([
   // of truth for counts (counts render from local baselines + these rows).
   'reaction', 'follow', 'unfollow', 'remix_open', 'mini_faceoff_vote',
   'runway_claim', 'first_share', 'first_vote', 'first_remix',
+  ...FITTING_EVENTS,
 ]);
 
 /**
@@ -75,14 +80,23 @@ async function mirrorArtifactVisit(db, req, meta) {
 router.post('/event', async (req, res) => {
   try {
     const { type, meta } = req.body || {};
-    if (!type || !EVENT_TYPES.has(String(type))) {
+    if (typeof type !== 'string' || !EVENT_TYPES.has(type)) {
       return res.status(400).json({ error: 'unknown event type' });
+    }
+    let metadata = meta && typeof meta === 'object' ? meta : {};
+    if (FITTING_EVENTS.has(type)) {
+      const { stage, listingId } = metadata;
+      if ((stage !== 'picker' && stage !== 'result') || typeof listingId !== 'string' ||
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(listingId)) {
+        return res.status(400).json({ error: 'invalid fitting event' });
+      }
+      metadata = { stage, listingId: listingId.toLowerCase() };
     }
     const db = getDb();
     await logFunnelEvent(db, {
-      eventType: String(type),
+      eventType: type,
       source: 'web',
-      metadata: meta && typeof meta === 'object' ? meta : {},
+      metadata,
     });
     if (type === 'artifact_shared') await mirrorArtifactShare(db, req, meta);
     if (type === 'artifact_visit') await mirrorArtifactVisit(db, req, meta);

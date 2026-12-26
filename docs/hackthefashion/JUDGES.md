@@ -1,28 +1,24 @@
 # OnPoint | Try-On Commerce
 
-> **Status — 25 Dec 2026:** the saved comparison described below is temporarily hidden while it is re-rendered against an AI-generated synthetic demo model — the original photos could not be rights-verified, so the entire chain was retired and regenerated ([provenance](synthetic-model-provenance.json)). The re-render is queued behind the Clothsy provider outage announced by the organizers on 25 Dec. Everything else in this walkthrough — consent, samples, garments, listing, wait states — is live now. The measurements quoted are from the retired first render and remain as historical fact until refreshed.
+**26 Dec 2026:** The fitting room opens on photo selection. The organizers [reported a Clothsy interruption](https://discord.com/channels/1575848656291238001/1578012549457383524) on 25 Dec. Recovery is unverified. The previous comparison was withdrawn because the original model photo's provenance could not be verified.
 
 [Open the signed-out fitting room](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt)
 
 ## In one minute
 
-1. **Compare.** Would you keep the graphic tee or shortlist the Boden shirt? The right photo is an archived Clothsy result, not a fresh request.
-2. **Inspect details.** Check the collar, buttons and sleeve edges against the garment reference. Choose **Show full look** to see where the hem meets the shorts. This is visual guidance, not a size prediction.
-3. **About this saved comparison** shows the original timing. **View shirt listing** opens the same Channel3 item with a save option. Stock, price, sizing and checkout are not verified here.
-
-## Try a different look
-
-From the comparison, choose **Start a live fitting**. Confirm adult-photo consent to load the supplied sample. To switch, choose **Change**, confirm consent again and select a sample or an adult photo you have permission to use. Pick a garment. **Generate AI Try-On** submits the fitting request. No sign-in, payment or wallet is required.
-
-Our first request took about 41 seconds. Check the result's provider and cache label: a cached result is a repeat, and a fallback is not evidence of Clothsy performance. If the service is unavailable, [return to the saved shirt](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt) without retrying the request.
+1. Read the consent notice. If you agree, check it to load [synthetic Model 1](synthetic-model-provenance.json). You don't need to upload a personal photo. **Change** resets consent and lets you choose another sample.
+2. Start with the Boden shirt, then select a different garment. Check which piece is selected. **Stop before Generate AI Try-On.** The button can send a real request and another provider may respond.
+3. Open the [Boden catalog listing](https://onpoint.trustfall.xyz/s/channel3?item=a5a3c4cc-d672-42df-99c2-b4eb774f4bbb) and look for **Save**. No need to save anything. This is an OnPoint listing, not a retailer checkout. Size, stock and fulfillment are unverified.
 
 ## What we measured
 
 On 24 Dec 2026 the production consumer proxy returned one uncached, image-conditioned `clothsy-ai` shirt result with no fallback. The API generation path took **40.326 s** including styling work; the full request took **40.700 s**. Neither is a typical latency estimate. Cache checks and the saved comparison are not additional renders.
 
-[Original](../../apps/web/public/assets/1Model.png) · [Product reference](evidence/model1-shirt-garment-boden.png) · [Archived result](evidence/model1-shirt-20261224-clothsy.jpg) · [Measurement and review notes](evidence-ledger.json) · [Cases and visual rubric](evaluation-set.json)
+On 25 Dec the replacement shirt request reached Clothsy, but `POST /tryons` returned `UNAVAILABLE`. The consumer endpoint returned HTTP 200 with a non-image-conditioned Venice fallback. That is not a successful Clothsy fitting.
 
-One internal review found the collar and pocket recognizable and the pose preserved. Only one of six planned pairs has been evaluated. This is not an accuracy rate or a test across different bodies.
+**No successful Clothsy result for the current synthetic set yet.** The earlier internal review does not transfer to these inputs. There is no measured sizing accuracy or evidence of fewer returns.
+
+[Product reference](evidence/model1-shirt-garment-boden.png) · [Attempt log](evidence-ledger.json) · [Cases and visual rubric](evaluation-set.json)
 
 ## What changed
 

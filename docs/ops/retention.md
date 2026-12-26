@@ -40,6 +40,40 @@ Before claiming any metric:
 4. ~~Report endpoint~~ — done (`GET /api/runway/metrics`, `serviceKeyAuth`).
 5. **Still required:** compute real figures from traffic — no retention or share figure is claimed yet. Historical events before this instrumentation have no `playerHash` and are excluded from player-based metrics (counted under `eventsWithoutPlayerHash`).
 
+## Fitting-room listing interest (separate from Runway)
+
+Use this read-only breakdown **after both API and web deployment**. The authenticated
+`/api/status/funnel` summary combines stages. For a breakdown, bind `$1` and `$2` to
+the start and exclusive end of the observation window (UTC timestamps). Use the
+five Channel3 IDs in the [demo manifest](../hackthefashion/evaluation-set.json);
+the public event endpoint validates UUID format, not catalog membership.
+
+```sql
+SELECT metadata ->> 'stage' AS stage,
+       metadata ->> 'listingId' AS item,
+       COUNT(*) FILTER (WHERE event_type = 'fitting_listing_shown') AS mounts,
+       COUNT(*) FILTER (WHERE event_type = 'fitting_listing_click') AS activations
+FROM funnel_events
+WHERE source = 'web'
+  AND created_at >= $1 AND created_at < $2
+  AND event_type IN ('fitting_listing_shown', 'fitting_listing_click')
+  AND metadata ->> 'stage' IN ('picker', 'result')
+  AND metadata ->> 'listingId' IN (
+    'a5a3c4cc-d672-42df-99c2-b4eb774f4bbb',
+    'c114d46c-b4f6-466f-bcfc-45b49d88a656',
+    '60e4f7dd-bdba-4c0a-98d6-713c4fef0cb2',
+    '9bacc700-4332-4f7f-be50-a210a7690284',
+    '42811725-4f25-4be3-af97-398cb32d7f88'
+  )
+GROUP BY metadata ->> 'stage', metadata ->> 'listingId'
+ORDER BY stage, item;
+```
+
+Report raw counts, not a conversion rate. A mount is not a verified view. Reselection,
+QA and bots can contribute; delivery can fail and events can straddle a window.
+There is no person-level join. The result stage includes cached and fallback responses.
+An activation opens an internal listing, not a retailer visit, save or payment.
+
 ## Privacy
 
 Player ids are anonymous and are hashed before storage. No photo, IP address or user agent is stored, as set out in ADR 0022 §5.

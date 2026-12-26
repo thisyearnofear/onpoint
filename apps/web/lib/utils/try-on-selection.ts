@@ -67,6 +67,16 @@ export function fashionItemToTryOnSelection(
   };
 }
 
+export function selectedStorefrontListing(
+  garment: (TryOnSelection & { selectionKey: string }) | null,
+  initial: TryOnSelection | null | undefined,
+  fallbackSlug?: string,
+) {
+  if (!garment) return null;
+  const slug = garment.curator?.slug || (initial && garment.id === initial.id && garment.selectionKey === `external:${initial.id}` ? fallbackSlug : undefined);
+  return slug ? { curatorSlug: slug, listingId: garment.id } : null;
+}
+
 export function setPendingTryOnSelection(selection: TryOnSelection): void {
   if (typeof window === "undefined") return;
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selection));

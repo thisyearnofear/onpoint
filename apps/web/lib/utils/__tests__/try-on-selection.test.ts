@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { getAgentApi } = vi.hoisted(() => ({ getAgentApi: vi.fn() }));
 vi.mock("@repo/agent-core/agent-api", () => ({ getAgentApi }));
 
-import { resolveStorefrontTryOnSelections } from "../try-on-selection";
+import { resolveStorefrontTryOnSelections, selectedStorefrontListing, type TryOnSelection } from "../try-on-selection";
 
 describe("resolveStorefrontTryOnSelections", () => {
   beforeEach(() => {
@@ -76,5 +76,49 @@ describe("resolveStorefrontTryOnSelections", () => {
     await expect(resolveStorefrontTryOnSelections(null, ["one"])).resolves.toEqual([]);
     await expect(resolveStorefrontTryOnSelections("channel3", [])).resolves.toEqual([]);
     expect(getAgentApi).not.toHaveBeenCalled();
+  });
+});
+
+const shirt: TryOnSelection = {
+  id: "shirt-id",
+  name: "Shirt",
+  description: "Shirt",
+};
+
+describe("selectedStorefrontListing", () => {
+  it("follows the switched garment's own curator instead of the stale initial listing", () => {
+    const dress = {
+      ...shirt,
+      id: "dress-id",
+      name: "Dress",
+      selectionKey: "external:dress-id",
+      curator: { slug: "channel3" },
+    };
+    expect(selectedStorefrontListing(dress, shirt, "channel3")).toEqual({
+      curatorSlug: "channel3",
+      listingId: "dress-id",
+    });
+  });
+
+  it("returns null for a catalog garment matching the original id with no curator", () => {
+    const catalog = { ...shirt, selectionKey: "catalog:shirt-id" };
+    expect(selectedStorefrontListing(catalog, shirt, "channel3")).toBeNull();
+  });
+
+  it("uses the fallback slug for the unchanged external selection with no curator", () => {
+    const external = { ...shirt, selectionKey: "external:shirt-id" };
+    expect(selectedStorefrontListing(external, shirt, "channel3")).toEqual({
+      curatorSlug: "channel3",
+      listingId: "shirt-id",
+    });
+  });
+
+  it("returns null when the garment has no curator and no fallback slug (demo)", () => {
+    const external = { ...shirt, selectionKey: "external:shirt-id" };
+    expect(selectedStorefrontListing(external, shirt, undefined)).toBeNull();
+  });
+
+  it("returns null when no garment is selected", () => {
+    expect(selectedStorefrontListing(null, shirt, "channel3")).toBeNull();
   });
 });

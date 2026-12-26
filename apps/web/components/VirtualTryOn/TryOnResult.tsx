@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { storefrontDoor } from "../../lib/utils/get-it";
+import { useDemoListingLink } from "./useDemoListingLink";
 import {
   trackStylingTipVariantClicked,
   trackResultCompareToggled,
@@ -220,6 +221,12 @@ export function TryOnResult({
     ? sourceListing
     : (similarPhysicalItems?.[0] ?? null);
   const getIt = storefrontDoor(buyTarget);
+  const demoListing = useDemoListingLink(
+    "result",
+    demoMode && !loading && Boolean(imageSrc),
+    sourceListing?.curatorSlug,
+    sourceListing?.listingId,
+  );
   const sendTarget =
     buyTarget?.curatorSlug && buyTarget?.listingId ? buyTarget : null;
 
@@ -522,9 +529,9 @@ export function TryOnResult({
           {!loading && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Button variant="outline" asChild className="text-xs">
-                <a href={getIt.href}>
+                <a href={getIt.href} onClick={demoListing?.onClick}>
                   <ShoppingBag className="h-3.5 w-3.5 mr-1" />
-                  {getIt.label}
+                  {demoListing ? "View listing" : getIt.label}
                 </a>
               </Button>
               {onChangeGarment && (

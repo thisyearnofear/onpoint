@@ -33,6 +33,7 @@ vi.mock("../SafeImage", () => ({
 }));
 
 import { TryOnResult } from "../VirtualTryOn/TryOnResult";
+import { demoGarmentForKey } from "../../lib/utils/hackthefashion-demo";
 
 const RESULT = {
   id: "r1",
@@ -183,5 +184,51 @@ describe("TryOnResult next-loop row", () => {
 
     expect(screen.getByText(/Live render completed/)).toBeTruthy();
     expect(screen.queryByText(/Cached result served/)).toBeNull();
+  });
+});
+
+describe("TryOnResult demo listing link", () => {
+  it("reports the rendered demo garment's listing, never while loading", () => {
+    const shirt = demoGarmentForKey("shirt");
+    const dress = demoGarmentForKey("dress");
+    const { rerender } = render(
+      <TryOnResult
+        result={RESULT}
+        loading
+        demoMode
+        sourceListing={{ curatorSlug: "channel3", listingId: shirt.listingId }}
+      />,
+    );
+    expect(
+      fetchMock.mock.calls.some(([u]) => String(u) === "/api/loop/event"),
+    ).toBe(false);
+
+    rerender(
+      <TryOnResult
+        result={RESULT}
+        demoMode
+        sourceListing={{ curatorSlug: "channel3", listingId: dress.listingId }}
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: /View listing/ });
+    expect(link.getAttribute("href")).toBe(`/s/channel3?item=${dress.listingId}`);
+
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+
+    const events = fetchMock.mock.calls
+      .filter(([u]) => String(u) === "/api/loop/event")
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    expect(events).toEqual([
+      {
+        type: "fitting_listing_shown",
+        meta: { stage: "result", listingId: dress.listingId },
+      },
+      {
+        type: "fitting_listing_click",
+        meta: { stage: "result", listingId: dress.listingId },
+      },
+    ]);
   });
 });

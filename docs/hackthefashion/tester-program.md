@@ -6,9 +6,9 @@ Customer-validation workstream for HackTheFashion Global'26. Recruits **shoppers
 
 - Strangers only (no personal network), recruited from communities with explicit honest framing.
 - The product link is shared in the recruitment post (community rules require it) with a clear do-not-generate note while the provider outage lasts. DMs for follow-up.
-- No incentives beyond early access and reciprocity. Record no PII beyond public handles.
+- No incentives beyond early access and reciprocity. Public repo: no handles or other PII, and no quotes, without the participant's permission.
 - Automation never counts as a participant.
-- Interview answers are recorded verbatim-ish (short quotes), never embellished; negative reactions are evidence, not failure.
+- Interview answers are never embellished; negative reactions are evidence, not failure.
 
 ## Screening (first DM exchange)
 
@@ -32,19 +32,19 @@ Proceed if they shop online at least occasionally AND answer yes to either part 
 
 Comprehension checks (cold-read subset, when they explore the link): What is this product for? Which controls did you hesitate on? What was missing?
 
-## Pipeline
+## Follow-up and measurement
 
-| # | Source | Handle | Screen | Status | Notes |
-|---|--------|--------|--------|--------|-------|
-| — | — | — | — | — | — |
+**26 Dec 2026, ~00:41 UTC:** No Reddit thread comments or public volunteers observed in Clothsy general; no recovery update in announcements. No screened shoppers or interviews recorded. This is a spot check, not continuous monitoring. Reassess 48 hours after the Reddit post (27 Dec, 15:56 UTC) before broadening outreach.
 
-Statuses: recruited → screened → interviewed → demo-pending → demo-done.
+Keep opt-in follow-up in the original channel. Track recruited, screened, interviewed, demo requested and demo completed as separate counts. No handles, contact details or raw answers in Git. Ask before quoting or recontacting. A reciprocal review is not shopper feedback.
 
-## Recruitment copy — approved versions live here after posting
+During the outage use a supplied sample only. Stop before Generate or Save. Ask: "What would you do next, if anything?" Record unprompted actions separately from directed tasks. After recovery record shortlist/pass/unsure before and after a real preview, the deciding detail, and remaining doubts. Keep negative outcomes.
 
-Log each post with date, community and exact copy below.
+**Internal listing interest (pending deployment).** `fitting_listing_shown` counts link mounts for each uninterrupted eligible selection, not viewport visibility. `fitting_listing_click` counts the first standard link activation per such selection. Compare counts by `metadata.stage` (`picker` or `result`) and `metadata.listingId`. Reselecting an item or remounting counts again. Results can include approximations and cache hits. Events are unauthenticated, best effort and not linked to identities. Do not interpret them as unique shoppers, retailer traffic, conversion, or proof the render caused a decision. Runway's `runway_product_click` is a separate outbound redirect.
 
-### 2026-12-25 — r/alphaandbetausers (as u/papalish)
+## Recruitment log
+
+### 2026-12-25 — r/alphaandbetausers
 
 Post: https://old.reddit.com/r/alphaandbetausers/comments/1ytdjmj/web_beta_onpoint_see_clothes_on_your_own_photo/
 Title: `[Web, Beta] OnPoint — see clothes on your own photo before you buy`

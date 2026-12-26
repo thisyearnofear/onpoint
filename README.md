@@ -4,11 +4,9 @@
 
 [Open the fitting room](https://onpoint.trustfall.xyz/lab/try-on?demo=htf26&garment=shirt) · [60-second walkthrough and evidence](docs/hackthefashion/JUDGES.md)
 
-> **Status — 25 Dec 2026:** the saved comparison is temporarily hidden while it is re-rendered against a synthetic demo model (the original photos could not be rights-verified; see [provenance](docs/hackthefashion/synthetic-model-provenance.json)). The re-render is queued behind Clothsy's provider outage; the deadline is officially extended to 21 Jan 2027. The live fitting flow is fully usable signed-out.
+**26 Dec 2026 — preview without generating.** Confirm consent to load a synthetic sample, explore the five garments and inspect the [Boden listing](https://onpoint.trustfall.xyz/s/channel3?item=a5a3c4cc-d672-42df-99c2-b4eb774f4bbb). No personal photo, login or wallet needed. Stop before **Generate**: Clothsy announced an outage and we have not verified recovery.
 
-Would you shortlist this shirt? Compare the original outfit with a **pre-generated Clothsy try-on**, inspect the sleeves and hem, then open the exact catalog listing. No login, wallet or new render is needed. A live fitting is a separate, consented action.
-
-[Measured result](docs/hackthefashion/evidence-ledger.json) · [Clothsy adapter](apps/api/lib/clothsy-tryon.js) · [What changed for the event](docs/hackthefashion/JUDGES.md#what-changed)
+We withdrew the original comparison because we couldn't verify the model photo's provenance. There is no replacement result yet. [Synthetic samples](docs/hackthefashion/synthetic-model-provenance.json) · [Attempt log](docs/hackthefashion/evidence-ledger.json) · [Clothsy adapter](apps/api/lib/clothsy-tryon.js) · [What changed](docs/hackthefashion/JUDGES.md#what-changed)
 
 ---
 

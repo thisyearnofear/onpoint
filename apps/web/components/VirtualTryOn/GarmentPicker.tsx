@@ -2,8 +2,9 @@
 
 import React, { useState, useCallback, useRef, useMemo } from "react";
 import { Button } from "@repo/ui/button";
-import { Check, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, Check, Search, Sparkles } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useDemoListingLink } from "./useDemoListingLink";
 import type { TryOnSelection } from "../../lib/utils/try-on-selection";
 import { SafeImage } from "../SafeImage";
 import { Busy } from "../state";
@@ -33,6 +34,7 @@ interface GarmentPickerProps {
   onSelectGarment: (item: SelectableGarment, method?: "carousel" | "change_garment") => void;
   onGenerateTryOn: () => void;
   tryOnLoading: boolean;
+  demoMode?: boolean;
 }
 
 export function GarmentPicker({
@@ -41,6 +43,7 @@ export function GarmentPicker({
   onSelectGarment,
   onGenerateTryOn,
   tryOnLoading,
+  demoMode = false,
 }: GarmentPickerProps) {
   const [garmentSearch, setGarmentSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState<"all" | "catalog" | "storefront">("all");
@@ -95,6 +98,12 @@ export function GarmentPicker({
 
   const selectedGarment =
     garmentOptions.find((item) => item.selectionKey === selectedGarmentKey) || null;
+  const listing = useDemoListingLink(
+    "picker",
+    demoMode,
+    selectedGarment?.curator?.slug,
+    selectedGarment?.id,
+  );
 
   const selectGarment = useCallback(
     (item: SelectableGarment) => {
@@ -165,6 +174,18 @@ export function GarmentPicker({
             <p className="text-xs text-muted-foreground line-clamp-2">
               {selectedGarment.description}
             </p>
+            {listing && (
+              <a
+                {...listing}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground underline underline-offset-4"
+              >
+                View listing{" "}
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
             <div className="mt-1 flex flex-wrap gap-1.5">
               <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground">
                 {sourceLabel(selectedGarment.source)}

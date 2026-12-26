@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "purpose": "Fixed HackTheFashion Global'26 evaluation set for the OnPoint consumer fitting-room path. Cases are deliberately small, consented, reproducible, and credit-aware.",
+  "version": 2,
+  "purpose": "Synthetic adult samples for the OnPoint fitting room. Match attempts to the actual input, not just the case key: the original model1-shirt used a different photo.",
   "personDescription": "Adult full-body photo supplied for virtual try-on. Preserve the person's face, pose, body shape, skin tone, and proportions while rendering the selected garment.",
   "samples": {
     "model-1": {
@@ -106,7 +106,7 @@
       "key": "model3-shirt",
       "sample": "model-3",
       "garment": "shirt",
-      "purpose": "baseline shirt over a different starting outfit; not an independent-person test"
+      "purpose": "baseline shirt on a second synthetic subject; not an independent shopper test"
     }
   ],
   "visualRubric": {

@@ -1,8 +1,8 @@
 # HackTheFashion Global'26 — OnPoint entry plan
 
-> **Status:** signed-out fitting room deployed and verified, 25 Dec 2026. [Judge walkthrough](./hackthefashion/JUDGES.md).
+> **Status:** Signed-out synthetic picker deployed. No current saved result. [Judge walkthrough](./hackthefashion/JUDGES.md).
 > **Event:** HackTheFashion Global'26.
-> **Submission deadline:** 2027-01-21 23:45 UTC (officially extended — the Clothsy try-on API suffered a multi-day provider outage, announced in the event Discord 2026-12-25; credit compensation promised on restoration).
+> **Submission deadline:** 2027-01-21 23:45 UTC (officially extended — the Clothsy try-on API suffered a multi-day provider outage, announced in the event Discord 2026-12-25; credit compensation conditional on restoration, not assumed).
 > **Track:** Try-On Commerce.
 > **Product angle:** **OnPoint — fit before you buy.** Clothsy is additive rendering infrastructure, not a new product angle.
 > **Submission working file:** [Judge walkthrough, shot list and evidence boundaries](./hackthefashion/submission.md). One measured case; public video and final submission pending.
@@ -59,11 +59,11 @@ The official rules add one more important constraint: judges are **not required 
 
 ### Clothsy credit and evidence budget
 
-Plan against **20 total, 1 reconciled, 19 last observed**. Do not assume a top-up. Budget at most **three more evaluation attempts** including final validation; target **16 credits untouched** for judges and contingencies. This is a local spending plan, not a reservation on the shared account. Other consumer traffic can change the balance. No additional live request is authorized by the budget.
+**20 at validation, 19 last observed on 24 Dec, current balance unknown.** One reconciled debit. Two of four local attempts used, including the 25 Dec rejected request. Its cost is unverified; stop until reconciled. Keep 16 credits for judges and contingencies. This is a local plan, not a provider reservation. Do not assume compensation.
 
 Use the [ledger](./hackthefashion/evidence-ledger.json) and [fixed cases and rubric](./hackthefashion/evaluation-set.json). `npm run eval:clothsy` is offline. The live harness requires named cases, defaults to one request and reserves an attempt before sending; cache hits also use an attempt. Run one at a time with explicit approval. A fallback, timeout or missing result stops the batch. If interrupted, confirm the process is no longer running, reconcile any pending entry and resolve a stale `.lock` before proceeding. Check the provider balance before and after approved work. Archive the result promptly; replace any signed image URL in the ledger with a local evidence reference before publishing.
 
-First choice: `model2-dress` (full length and print). Then `model1-jacket` (layering on the same photo as the shirt), then `model2-jersey` (graphics). Skip cases rather than eroding the reserve. Report only observed outcomes. These assets vary the starting outfit and pose; they do not establish diversity across people or accuracy across bodies.
+After verified recovery, reconciliation and per-attempt approval: first model1-shirt on synthetic Model 1; then a recorded model2-dress take on synthetic Model 2 only if the reserve permits. No spare jacket or jersey attempt under this cap.
 
 ### Current competitive bar check
 
@@ -88,7 +88,7 @@ This is not a post-mortem, but it validates the same lesson from the other direc
 - Repeated free renders are cache-keyed by photo, items, consent, and active provider chain to protect the judge demo and the API rate limit.
 - First payment/receipt simplification slice landed: quote language now says PayPal or crypto while exact rails stay in technical details; payment choices lead with user benefit and carry demo/mainnet consequences at the choice point; hashes, capture ids, buyer addresses, signatures, render provider, and inference cost move behind receipt/polaroid disclosure instead of sitting in the main artifact facts; hardcoded “agent wallet” consumer copy was removed.
 - Initial local verification: 66 focused API tests passed; 28 focused web payment tests passed; web and `@repo/ai-client` typechecks passed.
-- Cross-project post-mortem review added in this document. Main consequence: live Clothsy validation and the judge deep link are now ahead of any broader payment polish; internal submission freeze is 2026-12-30 12:00 UTC.
+- Cross-project post-mortem review added in this document. Main consequence: live Clothsy validation and the judge deep link are now ahead of any broader payment polish; internal submission freeze is 2026-12-30 12:00 UTC (superseded by the outage extension — current deadline below).
 - Judge-safe fitting-room deep link implemented in the existing `/lab/try-on` surface: `/lab/try-on?demo=htf26` (optionally `&garment=shirt|jersey|dress|hoodie|jacket`). It stays out of navigation, requires no sign-in or wallet, enters upload mode directly, offers five real retail-linked `channel3` garments, and auto-loads a supplied adult sample only after the explicit consent checkbox. On production the render input is the public sample URL (small, deterministic, cacheable), while the browser retains its local data URL for local preview/payment hand-off surfaces.
 - Judge-path render states initially used 20–30s-paced honest stages, retryable render errors, provider/latency/cache/fallback evidence on the result, and correct approximation labeling when a non-image-conditioned fallback wins. Cached results say they are cached and report the original live round trip as such. After the first measured production render, the demo wait copy/stages were corrected to a ~40s first-live-render pace rather than keeping the competitive-benchmark timing as our own claim.
 - The Clothsy input normalization now flattens transparent PNGs onto a light background before JPEG upload; the supplied sample photos are palette PNGs with transparency and would otherwise have normalized to mostly black images.
@@ -109,7 +109,7 @@ This is not a post-mortem, but it validates the same lesson from the other direc
 
 ### 2026-12-25: standalone verification, not a release
 
-The Node 22 standalone build passed in Daytona with the Fly public build arguments. [Desktop](./hackthefashion/evidence/daytona-judge-desktop.png) and [mobile](./hackthefashion/evidence/daytona-judge-mobile.png) comparisons loaded without a render request. The saved example remains available when the catalog cannot load. The API blocked the browser fetch from `http://127.0.0.1:8080`; on the allowed `http://localhost:3000` origin the same build loaded [all five garments with Boden selected](./hackthefashion/evidence/daytona-judge-picker.png). Neither viewport overflowed. Consent, changing samples, return to the comparison, the listing and its Save option were checked without generating or saving.
+The Node 22 standalone build passed in Daytona with the Fly public build arguments. Desktop and mobile comparisons loaded without a render request (screenshot assets now retired). The saved example was available in that build when the catalog could not load. The API blocked the browser fetch from `http://127.0.0.1:8080`; on the allowed `http://localhost:3000` origin the same build loaded all five garments with Boden selected. Neither viewport overflowed. Consent, changing samples, return to the comparison, the listing and its Save option were checked without generating or saving.
 
 Optional styling failures now leave a completed Clothsy image intact in the API code. Mocked tests cover that failure, catalog and sample retries, and stale consent. **Do not infer production readiness from the sandbox.** This sandbox run was not release evidence.
 
@@ -118,6 +118,12 @@ Optional styling failures now leave a completed Clothsy image intact in the API 
 `bc35b96` reached master. [CI](https://github.com/thisyearnofear/onpoint/actions/runs/51691661931) and [API deployment](https://github.com/thisyearnofear/onpoint/actions/runs/51691662056) passed. Fly web release `v96` served the verified Daytona build; both machines were healthy. The public manifest and health endpoints returned 200, and the comparison assets matched the committed files byte for byte.
 
 Signed-out production checks at 1440×820 and 390×844 covered inspection, timing disclosure, all five garments, consent, switching photos, returning to the comparison and the listing's Save affordance. No horizontal overflow, render or wishlist submission. This was not another live provider test.
+
+### 2026-12-25: synthetic picker release
+
+After v96, `5b15ee9` disabled the archived comparison and replaced the fitting-room samples. The signed-out picker and five garments were checked in production. The earlier render, scorecard and screenshots are historical only. [Attempt log](./hackthefashion/evidence-ledger.json) · [Sample provenance](./hackthefashion/synthetic-model-provenance.json).
+
+**Remaining image scope:** Wardrobe's `STUDIO_GARMENTS` still pairs the three graphic tees with the old modeled photos. Runway resolves `studio-graphic-*` and derived `studio-tryon-*` via `sampleById`; `useRunwayRound` can load and submit those images for judging. Also audit `sample-print-clash`, hover assets, Fuser composites, shared fashion data, `InteractiveStylingCanvas`, the static shirt result and evidence screenshots. Hiding a component doesn't remove public files or Git history. Do not substitute plain tees for modeled graphics. Prefer matching cleared composites or explicitly labeled product-only views with affected judging links retired. Verify home, compare, saved picks, direct asset URLs and Runway deep links before claiming retirement across the product.
 
 ## Clothsy integration posture
 
@@ -191,7 +197,7 @@ The signed-out release and first measurement are complete. The next work is evid
 1. **Show what changed.** A real integration is easy to miss in a platform tour. Start on the shirt, then show a genuine request changing a shopper's decision if a recording is approved. Keep the [judge guide](./hackthefashion/JUDGES.md) current rather than asking judges to read internal plans.
 2. **Measure usefulness.** Count neither requests nor cache hits as accuracy. Inspect each result against its product reference and original, record imperfections and get an independent first impression. Browser QA is not a user study.
 3. **Rehearse before spending.** Follow the [recording and cold-read checklist](./hackthefashion/submission.md). Verify publication rights, capture and recovery first. A recorded browser request and an evaluation CLI request would be two submissions; never run both for the same take.
-4. **Finish the package.** Add the public 1–3 minute video link to the README and judge guide only after signed-out playback works. Check repository access, screenshots, prior work, testing instructions and Devpost receipt by **2026-12-30 12:00 UTC**.
+4. **Finish the package.** Add the public 1–3 minute video link to the README and judge guide only after signed-out playback works. Check repository access, screenshots, prior work, testing instructions and Devpost receipt by **2027-01-19 12:00 UTC**.
 
 ## Open implementation decisions
 

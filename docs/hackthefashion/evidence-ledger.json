@@ -59,7 +59,7 @@
       },
       "creditAccounting": {
         "clothsyCreditSpentEstimate": 1,
-        "basis": "estimate: provider=clothsy-ai and cached=false is counted as one Clothsy try-on; cache hits and fallback providers count as zero"
+        "basis": "Observed account balance fell from 20 to 19. Do not infer the cost of later fallbacks from this result."
       },
       "visualReview": {
         "reviewed": true,
@@ -74,7 +74,7 @@
         "generatedImageLocal": "docs/hackthefashion/evidence/model1-shirt-20261224-clothsy.jpg",
         "garmentImageLocal": "docs/hackthefashion/evidence/model1-shirt-garment-boden.png",
         "sourcePersonImage": "https://onpoint.trustfall.xyz/assets/1Model.png",
-        "note": "Use the archived image instead of the short-lived signed result URL."
+        "note": "Withdrawn: original model provenance unverified. Keep timing for historical context only; do not use this comparison, its screenshots or its scorecard as evidence for the synthetic set."
       }
     },
     {
@@ -122,9 +122,9 @@
         "clothsyTryonId": null
       },
       "creditAccounting": {
-        "clothsyCreditSpentEstimate": 0,
+        "clothsyCreditSpentEstimate": null,
         "basis": "One estimated credit per uncached Clothsy response; cache hits cost zero. Null means uncertain: reconcile before retrying.",
-        "reconciliation": "Reconciled 2026-12-25: Hetzner API log 15:05:53Z shows Clothsy POST /tryons rejected with 'Try-on is temporarily unavailable. Retry shortly.' (code UNAVAILABLE, tryonId null). The try-on was never created, so no provider credit was consumed. The Venice fallback output is a non-image-conditioned placeholder and is not evaluation evidence. Provider-side transient outage, not an integration defect: the person image was fetched from the transient Daytona preview URL and uploaded to Clothsy successfully before the rejection."
+        "reconciliation": "Pending: on 2026-12-25 at 15:05:53Z the API logged POST /tryons rejected with UNAVAILABLE, no try-on ID. This suggests no charge but is not a provider balance check. Reconcile with the provider before retrying. Exclude the Venice fallback from Clothsy results."
       },
       "visualReview": {
         "reviewed": false,
