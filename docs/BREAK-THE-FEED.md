@@ -1,9 +1,64 @@
 # Break the Feed — Mindcase contest assessment
 
-> Status: **implementation in progress, not yet a committed entry** (23 Dec 2026).
+> Status: **joined 26 Dec 2026; submission staged, window opens ~08:00 UTC 26 Dec** (midnight PT).
+> Entry: **OnPoint Runway — Dress the Trend**, link `https://onpoint.trustfall.xyz/runway`.
+> Submission copy, demo-video script and evidence appendix live in `media/break-the-feed/SUBMISSION.md`.
 > Product strategy remains owned by [STRATEGY.md](./STRATEGY.md); this document only translates the contest mechanics into a bounded consumer-growth experiment.
 
 Contest: <https://mindcase.co/break-the-feed>. The tool must use Mindcase APIs, submissions run **26 Dec 2026 → 17 Jan 2027 11:59 PM PT**, winners are announced **25 Jan**, and the public tool must stay live until then. The top ten tools are ranked by verified real users. Bots, fake accounts and paid or rewarded sign-ups are disqualified. One entry per person or team.
+
+## Contest rules that shape operations (verified on the page 26 Dec)
+
+- **Keep it live:** the tool must stay up and public until winners are announced
+  **Jan 25** — no breaking deploys to /runway for the whole window; treat the
+  runway surfaces as frozen-critical infrastructure and test changes on preview
+  deploys first.
+- **One entry per person/team**, editable until Jan 17 11:59 PM PT.
+- **Anti-fraud:** bots, fake accounts, and paid/rewarded sign-ups are
+  disqualified — no incentivized traffic, no paid UA. Organic distribution only.
+  Mindcase verifies every count at the end ("live count" on the leaderboard is
+  unverified).
+- **Badge coverage:** the badge must show on every page of the tool's main
+  action — for Runway that is the /runway tree (landing, play, result), which
+  the layout integration covers.
+- **Developer testing:** when verifying the badge post-deploy, inspect network
+  events rather than playing many full rounds — keep self-play minimal so the
+  count stays clean for verification.
+
+## The badge is the counting mechanism (critical, learned 26 Dec 2026)
+
+The submission itself is only a public link (sign in with X; editable until the deadline).
+**Users are counted by the Mindcase badge, not by our analytics** — and only users after
+the badge is live count. The badge is therefore the critical path of the whole contest,
+ahead of any distribution work.
+
+Reverse-engineered mechanics (from the published `https://api.mindcase.co/badge.js` and
+the contest page chunks):
+
+```html
+<script src="https://api.mindcase.co/badge.js" data-key="<entry-key>" defer></script>
+```
+
+- renders a small fixed bottom-right "Built with Mindcase" iframe; player identity is
+  kept in the *tool's* localStorage (Safari forgets embedded-frame storage)
+- `window.mindcase.start()` — call when someone **starts the main action**
+- `window.mindcase.finish()` — call when they **get their result**
+- Mindcase's user definition: "a real person who starts your tool's main action and
+  gets a result. Each person counts once, with or without a login. Opening the page
+  isn't enough."
+- the badge runs a bot check and stores a scrambled IP — must be disclosed in the
+  privacy notice (done in `apps/web/app/privacy/page.tsx`)
+- testable on localhost: the browser console shows what the badge received, and
+  nothing counts there
+- the entry key is issued only after submitting (X OAuth at
+  `/api/break-the-feed/x/login`); the submit link renders only when
+  `/api/break-the-feed/me` returns `window: "open"`
+
+Integration status: fully wired ahead of the key in PR #39 — badge script on the
+Runway layout (`/runway`, `/runway/play`, `/runway/r/[roundId]`), `mindcaseStart()`
+on round creation, `mindcaseFinish()` on verdict, key constant in
+`apps/web/lib/break-the-feed.ts` (empty = integration inert). Remaining: fill the key
+after submitting, merge, deploy, verify the iframe + events in production.
 
 ## Verdict
 
@@ -126,6 +181,19 @@ TikTok bio traffic must be attributable before meaningful posting starts. Campai
 - organic shares inside the product separate from paid or seeded traffic.
 
 TikTok engagement metrics are not contest users. Only conservative completed-loop counts matter.
+
+### Pilot outcomes and the verdict-first pivot (26 Dec 2026)
+
+The pilot batch above was overtaken by measurement. Pilots A–E (challenge demo,
+comment game, example-led comment game) all failed at full baseline reach — ~230
+views each with zero audience comments, zero likes and effectively zero measured
+web activation. The quantitative+transcript research pass in
+`media/tiktok-pilot/RADICAL-PIVOT-RESEARCH.md` produced the structural diagnosis:
+viral fashion content asks audiences to **react**; the pilots asked them to
+**perform**. The operating line is now verdict-first — Miranda judges trends
+publicly with real data (the same Mindcase data asset that powers the product);
+pilot F1 ("2026 trends that died") shipped 26 Dec as the first test. Full history
+in `media/tiktok-pilot/POSTING-PLAN.md`.
 
 ### Operating cadence
 
