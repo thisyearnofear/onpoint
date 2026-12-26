@@ -24,14 +24,85 @@ export interface MindcaseBadgeWindow {
   };
 }
 
-/** Fire the contest "main action started" event, if the badge is loaded. */
-export function mindcaseStart() {
-  if (typeof window === "undefined") return;
-  (window as MindcaseBadgeWindow).mindcase?.start?.();
+/**
+ * Event queueing: a player can start a round within seconds of first paint,
+ * before the badge script (loaded afterInteractive) has finished executing.
+ * An event fired into the void means that player never counts — Mindcase
+ * requires BOTH start and finish. Calls are therefore queued when the API
+ * isn't up yet and flushed, in order (start always before finish), by a
+ * short poller once window.mindcase appears.
+ */
+let pendingStart = false;
+let pendingFinish = false;
+let flushTimer: ReturnType<typeof setInterval> | null = null;
+let flushAttempts = 0;
+
+const MAX_FLUSH_ATTEMPTS = 60; // ~15s at 250ms — beyond that the script failed to load
+
+function mindcaseApi() {
+  if (typeof window === "undefined") return undefined;
+  return (window as MindcaseBadgeWindow).mindcase;
 }
 
-/** Fire the contest "result received" event, if the badge is loaded. */
+function flushMindcaseQueue() {
+  const api = mindcaseApi();
+  if (!api?.start || !api?.finish) return false;
+  if (pendingStart) {
+    api.start();
+    pendingStart = false;
+  }
+  if (pendingFinish) {
+    api.finish();
+    pendingFinish = false;
+  }
+  return true;
+}
+
+function ensureFlushPoller() {
+  if (flushTimer || typeof window === "undefined") return;
+  flushTimer = setInterval(() => {
+    flushAttempts += 1;
+    const apiPresent = flushMindcaseQueue();
+    if (apiPresent || flushAttempts >= MAX_FLUSH_ATTEMPTS || (!pendingStart && !pendingFinish)) {
+      if (flushTimer) clearInterval(flushTimer);
+      flushTimer = null;
+      flushAttempts = 0;
+    }
+  }, 250);
+}
+
+/** Fire the contest "main action started" event; queued if the badge isn't loaded yet. */
+export function mindcaseStart() {
+  if (typeof window === "undefined") return;
+  const api = mindcaseApi();
+  if (api?.start) {
+    api.start();
+  } else {
+    pendingStart = true;
+    ensureFlushPoller();
+  }
+}
+
+/** Fire the contest "result received" event; queued if the badge isn't loaded yet. */
 export function mindcaseFinish() {
   if (typeof window === "undefined") return;
-  (window as MindcaseBadgeWindow).mindcase?.finish?.();
+  const api = mindcaseApi();
+  if (api?.finish) {
+    // Ordering guarantee: if a start is still queued, flush it first so the
+    // pair always arrives start-then-finish.
+    if (pendingStart) flushMindcaseQueue();
+    api.finish();
+  } else {
+    pendingFinish = true;
+    ensureFlushPoller();
+  }
+}
+
+/** Test hook — reset module queue state between tests. */
+export function resetMindcaseQueueForTests() {
+  pendingStart = false;
+  pendingFinish = false;
+  if (flushTimer) clearInterval(flushTimer);
+  flushTimer = null;
+  flushAttempts = 0;
 }
