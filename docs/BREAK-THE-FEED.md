@@ -164,6 +164,19 @@ TikTok bio traffic must be attributable before meaningful posting starts. Campai
 
 TikTok engagement metrics are not contest users. Only conservative completed-loop counts matter.
 
+### Pilot outcomes and the verdict-first pivot (26 Dec 2026)
+
+The pilot batch above was overtaken by measurement. Pilots A–E (challenge demo,
+comment game, example-led comment game) all failed at full baseline reach — ~230
+views each with zero audience comments, zero likes and effectively zero measured
+web activation. The quantitative+transcript research pass in
+`media/tiktok-pilot/RADICAL-PIVOT-RESEARCH.md` produced the structural diagnosis:
+viral fashion content asks audiences to **react**; the pilots asked them to
+**perform**. The operating line is now verdict-first — Miranda judges trends
+publicly with real data (the same Mindcase data asset that powers the product);
+pilot F1 ("2026 trends that died") shipped 26 Dec as the first test. Full history
+in `media/tiktok-pilot/POSTING-PLAN.md`.
+
 ### Operating cadence
 
 Before submission: produce and test the first three-video pilot batch. During launch week: one consumer challenge post and one experimental variation per day, then increase only when a hook produces measurable runway starts. Review comments daily for objections, confusion and feature requests; use the next day's creative to answer them. Never automate publishing or comment replies without explicit approval.
