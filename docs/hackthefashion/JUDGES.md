@@ -8,7 +8,7 @@
 
 1. Read the consent notice. If you agree, check it to load [synthetic Model 1](synthetic-model-provenance.json). You don't need to upload a personal photo. **Change** resets consent and lets you choose another sample.
 2. Start with the Boden shirt, then select a different garment. Check which piece is selected. **Stop before Generate AI Try-On.** The button can send a real request and another provider may respond.
-3. Open the [Boden catalog listing](https://onpoint.trustfall.xyz/s/channel3?item=a5a3c4cc-d672-42df-99c2-b4eb774f4bbb) and look for **Save**. No need to save anything. This is an OnPoint listing, not a retailer checkout. Size, stock and fulfillment are unverified.
+3. Choose **View listing** to open the selected piece in a new tab. Check that the title matches your selection and look for **Save**. No need to save anything. This is an OnPoint listing, not a retailer checkout. Size, stock and fulfillment are unverified.
 
 ## What we measured
 
